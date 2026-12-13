@@ -1,0 +1,14 @@
+{
+  "name": "หมอผีสี่ขา",
+  "short_name": "หมอผีสี่ขา",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#120b22",
+  "theme_color": "#120b22",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}
