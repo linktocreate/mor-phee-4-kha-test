@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // 3D map pieces (assets/map/map_<id>.glb). Loaded in the background at startup; a piece that is not
 // loaded yet when a match starts simply uses the procedural version below.
-export const MAP_PIECES = ['chedi', 'ubosot', 'wall', 'buddha', 'tree', 'bush', 'sala', 'shrine'];
+export const MAP_PIECES = ['chedi', 'ubosot', 'wall', 'buddha', 'tree', 'bush', 'sala', 'shrine', 'altar'];
 const pieces = new Map();
 const gl = new GLTFLoader();
 export const piecesReady = Promise.allSettled(MAP_PIECES.map(async (id) => {
@@ -697,6 +697,12 @@ function buildLantern(scene, x, z, lit, stone, world, hi) {
 // the seal altar: tiered stone base, small stupa bound by sacred cord, four candle posts with yantra flags
 function buildSeal(scene, x, z, i, runeTex, stone, gold) {
   const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g);
+  // 3D altar (Ayutthaya): the model replaces the stone tiers and small stupa; the magic effects move out around it
+  // kept about as small as the old stupa (seals are not solid, so a dog channelling stands right next to it)
+  const A = MAP_ID === 'ayutthaya' && placePiece(g, 'altar', 0, 0, 2.6);
+  const postR = A ? 1.75 : 1.55, topY = A ? 1.95 : 1.9, orbY = A ? 2.5 : 3.05, ringR = A ? 2.1 : 2.0, discY = A ? 0.05 : 0.32, discS = A ? 4.8 : 3.6;
+  if (A) g.rotation.y = Math.atan2(-x, -z);
+  if (!A) {
   add(g, new THREE.CylinderGeometry(1.75, 1.95, 0.3, 8), stone, 0, 0.15, 0);
   add(g, new THREE.CylinderGeometry(1.35, 1.5, 0.3, 8), stone, 0, 0.45, 0);
   add(g, new THREE.CylinderGeometry(0.95, 1.05, 0.3, 8), stone, 0, 0.75, 0);
@@ -706,10 +712,11 @@ function buildSeal(scene, x, z, i, runeTex, stone, gold) {
   add(g, new THREE.LatheGeometry(pts, 12), stone, 0, 0, 0);
   for (let k = 0; k < 4; k++) add(g, new THREE.TorusGeometry(0.24 - k * 0.04, 0.05, 5, 10), stone, 0, 1.85 + k * 0.14, 0).rotation.x = Math.PI / 2;
   add(g, new THREE.ConeGeometry(0.1, 0.6, 8), gold, 0, 2.6, 0);
-  const orb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.17, 1), new THREE.MeshBasicMaterial({ color: 0xc8a0ff })); orb.position.y = 3.05; g.add(orb);
+  }
+  const orb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.17, 1), new THREE.MeshBasicMaterial({ color: 0xc8a0ff })); orb.position.y = orbY; g.add(orb);
   // floating rune disc on the ground
   const runeMat = new THREE.MeshBasicMaterial({ map: runeTex, color: 0xa26bff, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
-  const disc = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 3.6), runeMat); disc.rotation.x = -Math.PI / 2; disc.position.y = 0.32; g.add(disc);
+  const disc = new THREE.Mesh(new THREE.PlaneGeometry(discS, discS), runeMat); disc.rotation.x = -Math.PI / 2; disc.position.y = discY; g.add(disc);
   // candle posts, sacred cord, yantra flags
   const cordMat = new THREE.MeshBasicMaterial({ color: 0xf6f0e0 });
   const flagTex = runeTex.clone(); flagTex.needsUpdate = true;
@@ -717,7 +724,7 @@ function buildSeal(scene, x, z, i, runeTex, stone, gold) {
   const flags = [], cords = new THREE.Group(); g.add(cords);
   const posts = [];
   for (let k = 0; k < 4; k++) {
-    const a = k / 4 * Math.PI * 2 + Math.PI / 4, px = Math.cos(a) * 1.55, pz = Math.sin(a) * 1.55;
+    const a = k / 4 * Math.PI * 2 + Math.PI / 4, px = Math.cos(a) * postR, pz = Math.sin(a) * postR;
     add(g, new THREE.CylinderGeometry(0.06, 0.07, 1.3, 6), new THREE.MeshStandardMaterial({ color: 0x4a3020, roughness: 0.9 }), px, 0.95, pz);
     const candle = add(g, new THREE.CylinderGeometry(0.06, 0.06, 0.18, 8), new THREE.MeshStandardMaterial({ color: 0xf3ead2 }), px, 1.7, pz, false);
     const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex('flare.png'), color: 0xffb050, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -727,7 +734,7 @@ function buildSeal(scene, x, z, i, runeTex, stone, gold) {
     posts.push(new THREE.Vector3(px, 1.45, pz));
   }
   for (let k = 0; k < 4; k++) { // cords from each post to the stupa top and to the next post
-    for (const [a, b] of [[posts[k], new THREE.Vector3(0, 1.9, 0)], [posts[k], posts[(k + 1) % 4]]]) {
+    for (const [a, b] of [[posts[k], new THREE.Vector3(0, topY, 0)], [posts[k], posts[(k + 1) % 4]]]) {
       const mid = a.clone().add(b).multiplyScalar(0.5); mid.y -= 0.15;
       const curve = new THREE.QuadraticBezierCurve3(a, mid, b);
       cords.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 10, 0.012, 4), cordMat));
@@ -735,16 +742,16 @@ function buildSeal(scene, x, z, i, runeTex, stone, gold) {
   }
   const beamMat = new THREE.MeshBasicMaterial({ color: 0x9a5cff, transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 1.3, 16, 16, 1, true), beamMat); beam.position.y = 8; g.add(beam);
-  const light = new THREE.PointLight(0x9a5cff, 5, 9, 1.8); light.position.y = 2.2; g.add(light);
+  const light = new THREE.PointLight(0x9a5cff, 5, 9, 1.8); light.position.y = A ? 2.4 : 2.2; g.add(light);
   setTimeout(() => {}, 0);
   const ringMat = new THREE.MeshBasicMaterial({ color: 0xffd27a, side: THREE.DoubleSide, transparent: true, opacity: 0.95, depthWrite: false });
-  const ring = new THREE.Mesh(new THREE.RingGeometry(2.0, 2.2, 48, 1, 0, 0.001), ringMat); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.34; g.add(ring);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(ringR, ringR + 0.2, 48, 1, 0, 0.001), ringMat); ring.rotation.x = -Math.PI / 2; ring.position.y = discY + 0.02; g.add(ring);
   const seal = { x, z, i, progress: 0, open: false, occupant: null, lastShown: -1, group: g, pulse: 0, found: true };
   seal.setFound = (f) => { if (seal.found === f) return; seal.found = f; beam.visible = f; light.distance = f ? 9 : 5; };
   seal.setProgress = (p) => {
     const q = Math.round(p * 60) / 60;
     if (q === seal.lastShown) return; seal.lastShown = q;
-    ring.geometry.dispose(); ring.geometry = new THREE.RingGeometry(2.0, 2.2, 48, 1, Math.PI / 2, Math.max(0.001, q * Math.PI * 2));
+    ring.geometry.dispose(); ring.geometry = new THREE.RingGeometry(ringR, ringR + 0.2, 48, 1, Math.PI / 2, Math.max(0.001, q * Math.PI * 2));
   };
   seal.setOpen = () => {
     runeMat.color.set(0xffc95a); beamMat.color.set(0xffc95a); light.color.set(0xffb84d); orb.material.color.set(0xffe2a0);
@@ -752,7 +759,7 @@ function buildSeal(scene, x, z, i, runeTex, stone, gold) {
   };
   seal.update = (t, dt) => {
     disc.rotation.z += dt * (seal.open ? 1.2 : 0.35);
-    orb.position.y = 3.05 + Math.sin(t * 2 + i) * 0.12; orb.rotation.y += dt;
+    orb.position.y = orbY + Math.sin(t * 2 + i) * 0.12; orb.rotation.y += dt;
     beamMat.opacity = (seal.open ? 0.3 : 0.14) + Math.sin(t * 2 + i) * 0.04 + seal.pulse * 0.5;
     light.intensity = (seal.open ? 6 : 4) + seal.pulse * 20 + (seal.occupant ? Math.sin(t * 10) * 1.5 : 0);
     for (const f of flags) { f.flag.rotation.x = Math.sin(t * 2.5 + f.ph) * 0.25; f.fl.scale.y = 0.85 + Math.sin(t * 14 + f.ph * 2) * 0.12; }
