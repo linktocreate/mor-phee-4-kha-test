@@ -4,12 +4,12 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { makeDog as makeProceduralDog, makeGhost } from './models.js?v=1797237157';
-import { buildWorld, buildChest, resolve, los, setMap, MAPS, BOUNDS, BOXES, CIRCLES, runeTexture, findPath } from './world.js?v=1797237157';
-import { createSim, CFG, ROLES, ITEMS, ITEM_DESC, CHATS, GHOST_INFO, GHOSTS, ctxTargetFor, speedOf, dist, angLerp } from './sim.js?v=1797237157';
-import { myId, createRoom, joinRoom, findOpenRoom, room as openRoom } from './net.js?v=1797237157';
+import { makeDog as makeProceduralDog, makeGhost } from './models.js?v=1797238212';
+import { buildWorld, buildChest, resolve, los, setMap, MAPS, BOUNDS, BOXES, CIRCLES, runeTexture, findPath } from './world.js?v=1797238212';
+import { createSim, CFG, ROLES, ITEMS, ITEM_DESC, CHATS, GHOST_INFO, GHOSTS, ctxTargetFor, speedOf, dist, angLerp } from './sim.js?v=1797238212';
+import { myId, createRoom, joinRoom, findOpenRoom, room as openRoom } from './net.js?v=1797238212';
 
-import { preloadDogs, makeAnimatedDog, dogAssetStatus, ANIMATED } from './animated-dog.js?v=1797237157';
+import { preloadDogs, makeAnimatedDog, dogAssetStatus, ANIMATED } from './animated-dog.js?v=1797238212';
 
 // load the 3D dog in the background: the menu works at once, and a match uses it once it has arrived
 preloadDogs().then(() => { if (PK.r && PK.model && PK.idx < 6) pkSetModel(PK.idx); });
@@ -970,7 +970,7 @@ function renderPicker(id, opts) {
     if (i === 0 || i === 6) { const g = document.createElement('div'); g.className = 'grp ' + (i ? 'ghost' : 'dog'); g.textContent = i ? 'ฝ่ายผี' : 'ฝ่ายหมา'; tabs.append(g); }
     const b = document.createElement('button'); const taken = i >= 6 ? opts.ghostTaken : opts.taken?.has(i);
     b.className = (i >= 6 ? 'ghost ' : 'dog ') + (i === sel ? 'sel ' : '') + (taken ? 'taken' : '');
-    const img = document.createElement('img'); img.src = i < 6 && ANIMATED.includes(ROLES[i]?.id) ? `assets/characters/dog_${ROLES[i].id}_portrait.jpg` : thumbs[i]; img.alt = '';
+    const img = document.createElement('img'); img.src = i < 6 && ANIMATED.includes(ROLES[i]?.id) ? `assets/characters/dog_${ROLES[i].id}_portrait.jpg?v=${window.BUILD}` : thumbs[i]; img.alt = '';
     b.append(img, Object.assign(document.createElement('span'), { textContent: i >= 6 ? GHOSTS[i - 6].name : ROLES[i].nick }));
     if (taken) b.append(Object.assign(document.createElement('small'), { textContent: 'มีคนเลือกแล้ว' }));
     b.onclick = () => { if (taken) { pkSetModel(i); pkDetails(pd, i); return; } SFX.click(); opts.onPick(i); };

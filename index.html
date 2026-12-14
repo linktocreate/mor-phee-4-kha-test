@@ -6,7 +6,7 @@
 <title>หมอผีสี่ขา – Prototype</title>
 <script>
 // auto-update: if a newer build is online than the page the phone has cached, reload once onto a fresh url
-window.BUILD = '1797237157';
+window.BUILD = '1797238212';
 if (window.BUILD !== 'dev') fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then((r) => r.json()).then((j) => {
   if (j.v && j.v !== window.BUILD && !location.search.includes('v=' + j.v)) location.replace(location.pathname + '?v=' + j.v);
 }).catch(() => {});
@@ -349,6 +349,6 @@ button{font:inherit;color:inherit;cursor:pointer}
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
 </script>
-<script type="module" src="js/game.js?v=1797237157"></script>
+<script type="module" src="js/game.js?v=1797238212"></script>
 </body>
 </html>
