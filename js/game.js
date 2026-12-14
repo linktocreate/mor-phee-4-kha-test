@@ -4,12 +4,12 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { makeDog as makeProceduralDog, makeGhost } from './models.js?v=1797238796';
-import { buildWorld, buildChest, resolve, los, setMap, MAPS, BOUNDS, BOXES, CIRCLES, runeTexture, findPath } from './world.js?v=1797238796';
-import { createSim, CFG, ROLES, ITEMS, ITEM_DESC, CHATS, GHOST_INFO, GHOSTS, ctxTargetFor, speedOf, dist, angLerp } from './sim.js?v=1797238796';
-import { myId, createRoom, joinRoom, findOpenRoom, room as openRoom } from './net.js?v=1797238796';
+import { makeDog as makeProceduralDog, makeGhost } from './models.js?v=1797241196';
+import { buildWorld, buildChest, resolve, los, setMap, MAPS, BOUNDS, BOXES, CIRCLES, runeTexture, findPath } from './world.js?v=1797241196';
+import { createSim, CFG, ROLES, ITEMS, ITEM_DESC, CHATS, GHOST_INFO, GHOSTS, ctxTargetFor, speedOf, dist, angLerp } from './sim.js?v=1797241196';
+import { myId, createRoom, joinRoom, findOpenRoom, room as openRoom } from './net.js?v=1797241196';
 
-import { preloadDogs, makeAnimatedDog, dogAssetStatus, ANIMATED } from './animated-dog.js?v=1797238796';
+import { preloadDogs, makeAnimatedDog, dogAssetStatus, ANIMATED } from './animated-dog.js?v=1797241196';
 
 // load the 3D dog in the background: the menu works at once, and a match uses it once it has arrived
 preloadDogs().then(() => { if (PK.r && PK.model && PK.idx < 6) pkSetModel(PK.idx); });
@@ -18,6 +18,9 @@ function makeDogForRole(role) {
   return makeAnimatedDog(r.id) || makeProceduralDog(r.look);
 }
 window.__dogAssetStatus = dogAssetStatus;
+import { makeAnimatedGhost, ghostsReady, ghostAssetReady, ANIMATED_GHOSTS } from './animated-ghost.js?v=1797241196';
+const makeGhostFor = (type) => makeAnimatedGhost(type) || makeGhost(type);
+ghostsReady.then(() => { if (PK.r && PK.model && PK.idx >= 6 && ghostAssetReady(PK.idx - 6)) pkSetModel(PK.idx); });
 
 const $ = (id) => document.getElementById(id);
 const AUTO = location.hash === '#autotest';
@@ -317,7 +320,7 @@ function buildMatch(setup) {
     const itemPop = itemSprite(); model.root.add(itemPop);
     R.dogs.push({ model, ringM, label, hpb, bubble, aura, itemB, itemPop, itemKey: null, popT: 0, auraT: 0, hpKey: '', rx: null, rz: 0, rh: 0, lastAc: 0 });
   }
-  const gm = makeGhost(setup.ghost.type ?? 0); scene.add(gm.root);
+  const gm = makeGhostFor(setup.ghost.type ?? 0); scene.add(gm.root);
   const marker = labelSprite('ผี', '#ff8a96'); marker.position.y = 3.3; marker.visible = false; gm.root.add(marker);
   const tele = new THREE.Mesh(new THREE.CircleGeometry(CFG.G_RANGE + 0.35, 28, -Math.PI / 2 - 1.47, 2.94), new THREE.MeshBasicMaterial({ color: 0xff2a40, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide }));
   tele.rotation.x = -Math.PI / 2; tele.position.y = 0.07; tele.visible = false;
@@ -343,7 +346,7 @@ function buildMatch(setup) {
 function teardown() {
   MUS.final = false; pings.length = 0;
   if (!scene) return;
-  R?.dogs.forEach(v => v.model.dispose?.());
+  R?.dogs.forEach(v => v.model.dispose?.()); R?.ghost?.model.dispose?.();
   scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { m.map?.dispose(); m.dispose(); }); });
   scene = null; R = null; fx.length = 0;
 }
@@ -917,10 +920,11 @@ function pkSetModel(idx) {
   pkInit();
   if (PK.model) { PK.holder.remove(PK.model.root); if (PK.model.dispose) PK.model.dispose(); else PK.model.root.traverse((o) => { o.geometry?.dispose(); }); }
   PK.idx = idx; PK.ghost = idx >= 6;
-  PK.model = PK.ghost ? makeGhost(idx - 6) : makeDogForRole(idx);
+  PK.model = PK.ghost ? makeGhostFor(idx - 6) : makeDogForRole(idx);
   PK.holder.add(PK.model.root); PK.holder.rotation.y = -0.5; PK.actT = 0;
   PK.model.play(PK.ghost ? 'scream' : 'skill', PK.ghost ? 0.9 : 0.6);
-  if (PK.ghost) { const tall = idx === 9; PK.cam.position.set(0, tall ? 2.8 : 2.1, tall ? 8.4 : 6.4); PK.cam.lookAt(0, tall ? 2.3 : 1.7, 0); } else { PK.cam.position.set(0, 0.95, 2.5); PK.cam.lookAt(0, 0.38, 0); }
+  if (PK.ghost && PK.model.root.userData.characterAsset) { PK.cam.position.set(0, 1.35, 4.3); PK.cam.lookAt(0, 1.05, 0); }
+  else if (PK.ghost) { const tall = idx === 9; PK.cam.position.set(0, tall ? 2.8 : 2.1, tall ? 8.4 : 6.4); PK.cam.lookAt(0, tall ? 2.3 : 1.7, 0); } else { PK.cam.position.set(0, 0.95, 2.5); PK.cam.lookAt(0, 0.38, 0); }
 }
 function pkThumbs() {
   if (PK.thumbs) return PK.thumbs;
@@ -996,7 +1000,7 @@ function renderPicker(id, opts) {
     if (i === 0 || i === 6) { const g = document.createElement('div'); g.className = 'grp ' + (i ? 'ghost' : 'dog'); g.textContent = i ? 'ฝ่ายผี' : 'ฝ่ายหมา'; tabs.append(g); }
     const b = document.createElement('button'); const taken = i >= 6 ? opts.ghostTaken : opts.taken?.has(i);
     b.className = (i >= 6 ? 'ghost ' : 'dog ') + (i === sel ? 'sel ' : '') + (taken ? 'taken' : '');
-    const img = document.createElement('img'); img.src = i < 6 && ANIMATED.includes(ROLES[i]?.id) ? `assets/characters/dog_${ROLES[i].id}_portrait.jpg?v=${window.BUILD}` : thumbs[i]; img.alt = '';
+    const img = document.createElement('img'); img.src = i < 6 && ANIMATED.includes(ROLES[i]?.id) ? `assets/characters/dog_${ROLES[i].id}_portrait.jpg?v=${window.BUILD}` : i >= 6 && ANIMATED_GHOSTS[i - 6] ? `assets/characters/ghost_${ANIMATED_GHOSTS[i - 6]}_portrait.jpg?v=${window.BUILD}` : thumbs[i]; img.alt = '';
     b.append(img, Object.assign(document.createElement('span'), { textContent: i >= 6 ? GHOSTS[i - 6].name : ROLES[i].nick }));
     if (taken) b.append(Object.assign(document.createElement('small'), { textContent: 'มีคนเลือกแล้ว' }));
     b.onclick = () => { if (taken) { pkSetModel(i); pkDetails(pd, i); return; } SFX.click(); opts.onPick(i); };
