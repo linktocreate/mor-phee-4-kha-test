@@ -6,7 +6,7 @@
 <title>หมอผีสี่ขา – Prototype</title>
 <script>
 // auto-update: if a newer build is online than the page the phone has cached, reload once onto a fresh url
-window.BUILD = '1797241196';
+window.BUILD = '1797241374';
 if (window.BUILD !== 'dev') fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then((r) => r.json()).then((j) => {
   if (j.v && j.v !== window.BUILD && !location.search.includes('v=' + j.v)) location.replace(location.pathname + '?v=' + j.v);
 }).catch(() => {});
@@ -44,11 +44,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 <canvas id="c" aria-label="ฉากเกม"></canvas>
 
 <style>
-#menu{background:#120b22 url(cover.jpg) no-repeat;background-size:cover;background-position:var(--sa-l) 30%;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:4vh max(5vw,var(--sa-l)) 5vh}
-#menu::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(18,11,34,0) 30%,rgba(18,11,34,.92) 78%)}
+#menu{background:#120b22 url(cover.jpg?v=1797241374) no-repeat;background-size:cover;background-position:center top;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:4vh max(5vw,var(--sa-l)) 5vh}
+#menu::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(18,11,34,0) 45%,rgba(18,11,34,.9) 80%)}
+#menu h1{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 #menu>*{position:relative}
 #menu h1{margin:0;font-size:clamp(34px,7vh,56px);line-height:1.05;color:var(--gold)}
 #menu p{margin:4px 0 14px;color:var(--muted)}
+#menu p{text-shadow:0 1px 3px #000,0 0 10px #000,0 0 18px #120b22}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .small{font-size:13px;color:var(--muted)}
 #howto,#select{background:rgba(18,11,34,.97);flex-direction:column;padding:3vh max(4vw,var(--sa-l)) 3vh;gap:10px;overflow:auto}
@@ -129,7 +131,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   <div class="row" style="justify-content:space-between">
     <div class="row small">ความยาก:
       <span class="seg" id="dSeg"><button data-d="0">ง่าย</button> <button data-d="1" class="sel">ปกติ</button> <button data-d="2">ยาก</button></span>
-      &nbsp;แผนที่: <span class="seg mapSeg" id="mapSeg"><button data-m="ayutthaya"><img src="assets/map_ayutthaya.jpg?v=1797241196" alt="">วัดร้าง (อยุธยา)</button> <button data-m="lanna"><img src="assets/map_lanna.jpg?v=1797241196" alt="">วัดป่า (ล้านนา)</button> <button data-m="random" class="sel"><img src="assets/map_random.jpg?v=1797241196" alt=""><span class="q">?</span>สุ่ม</button></span>
+      &nbsp;แผนที่: <span class="seg mapSeg" id="mapSeg"><button data-m="ayutthaya"><img src="assets/map_ayutthaya.jpg?v=1797241374" alt="">วัดร้าง (อยุธยา)</button> <button data-m="lanna"><img src="assets/map_lanna.jpg?v=1797241374" alt="">วัดป่า (ล้านนา)</button> <button data-m="random" class="sel"><img src="assets/map_random.jpg?v=1797241374" alt=""><span class="q">?</span>สุ่ม</button></span>
     </div>
     <div class="row"><button class="btn" id="bSelBack">กลับ</button><button class="btn primary" id="bStart">เริ่มเกม</button></div>
   </div>
@@ -353,6 +355,6 @@ button{font:inherit;color:inherit;cursor:pointer}
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
 </script>
-<script type="module" src="js/game.js?v=1797241196"></script>
+<script type="module" src="js/game.js?v=1797241374"></script>
 </body>
 </html>
