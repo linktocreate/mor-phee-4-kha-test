@@ -4,12 +4,12 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { makeDog as makeProceduralDog, makeGhost } from './models.js?v=1797241586';
-import { buildWorld, buildChest, resolve, los, setMap, MAPS, BOUNDS, BOXES, CIRCLES, runeTexture, findPath } from './world.js?v=1797241586';
-import { createSim, CFG, ROLES, ITEMS, ITEM_DESC, CHATS, GHOST_INFO, GHOSTS, ctxTargetFor, speedOf, dist, angLerp } from './sim.js?v=1797241586';
-import { myId, createRoom, joinRoom, findOpenRoom, room as openRoom } from './net.js?v=1797241586';
+import { makeDog as makeProceduralDog, makeGhost } from './models.js?v=1797241747';
+import { buildWorld, buildChest, resolve, los, setMap, MAPS, BOUNDS, BOXES, CIRCLES, runeTexture, findPath } from './world.js?v=1797241747';
+import { createSim, CFG, ROLES, ITEMS, ITEM_DESC, CHATS, GHOST_INFO, GHOSTS, ctxTargetFor, speedOf, dist, angLerp } from './sim.js?v=1797241747';
+import { myId, createRoom, joinRoom, findOpenRoom, room as openRoom } from './net.js?v=1797241747';
 
-import { preloadDogs, makeAnimatedDog, dogAssetStatus, ANIMATED } from './animated-dog.js?v=1797241586';
+import { preloadDogs, makeAnimatedDog, dogAssetStatus, ANIMATED } from './animated-dog.js?v=1797241747';
 
 // load the 3D dog in the background: the menu works at once, and a match uses it once it has arrived
 preloadDogs().then(() => { if (PK.r && PK.model && PK.idx < 6) pkSetModel(PK.idx); });
@@ -18,7 +18,7 @@ function makeDogForRole(role) {
   return makeAnimatedDog(r.id) || makeProceduralDog(r.look);
 }
 window.__dogAssetStatus = dogAssetStatus;
-import { makeAnimatedGhost, ghostsReady, ghostAssetReady, ANIMATED_GHOSTS } from './animated-ghost.js?v=1797241586';
+import { makeAnimatedGhost, ghostsReady, ghostAssetReady, ANIMATED_GHOSTS } from './animated-ghost.js?v=1797241747';
 const makeGhostFor = (type) => makeAnimatedGhost(type) || makeGhost(type);
 ghostsReady.then(() => { if (PK.r && PK.model && PK.idx >= 6 && ghostAssetReady(PK.idx - 6)) pkSetModel(PK.idx); });
 
@@ -908,9 +908,9 @@ function pkInit() {
   PK.r = new THREE.WebGLRenderer({ canvas: PK.canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
   PK.r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); PK.r.toneMapping = THREE.ACESFilmicToneMapping; PK.r.toneMappingExposure = 1.3;
   PK.scene = new THREE.Scene();
-  PK.scene.add(new THREE.HemisphereLight(0xd8ccff, 0x3a2a4a, 1.6));
+  PK.hemi = new THREE.HemisphereLight(0xd8ccff, 0x3a2a4a, 1.6); PK.scene.add(PK.hemi);
   const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(3, 5, 4); PK.scene.add(key);
-  const rim = new THREE.DirectionalLight(0xb48cff, 2.5); rim.position.set(-4, 3, -4); PK.scene.add(rim);
+  const rim = PK.rim = new THREE.DirectionalLight(0xb48cff, 2.5); rim.position.set(-4, 3, -4); PK.scene.add(rim);
   const floor = new THREE.Mesh(new THREE.CircleGeometry(1.6, 40), new THREE.MeshBasicMaterial({ color: 0xe0b45a, transparent: true, opacity: 0.18 })); floor.rotation.x = -Math.PI / 2; PK.scene.add(floor);
   const ring = new THREE.Mesh(new THREE.RingGeometry(1.5, 1.6, 48), new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.6, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.01; PK.scene.add(ring);
   PK.cam = new THREE.PerspectiveCamera(32, 1, 0.1, 50);
@@ -921,6 +921,9 @@ function pkSetModel(idx) {
   if (PK.model) { PK.holder.remove(PK.model.root); if (PK.model.dispose) PK.model.dispose(); else PK.model.root.traverse((o) => { o.geometry?.dispose(); }); }
   PK.idx = idx; PK.ghost = idx >= 6;
   PK.model = PK.ghost ? makeGhostFor(idx - 6) : makeDogForRole(idx);
+  // painted 3D characters keep their true colours: neutral light instead of the purple stage light
+  const real = !!PK.model.root.userData.characterAsset;
+  PK.hemi.color.set(real ? 0xf4f0ff : 0xd8ccff); PK.rim.color.set(real ? 0xece6ff : 0xb48cff); PK.rim.intensity = real ? 1.1 : 2.5;
   PK.holder.add(PK.model.root); PK.holder.rotation.y = -0.5; PK.actT = 0;
   PK.model.play(PK.ghost ? 'scream' : 'skill', PK.ghost ? 0.9 : 0.6);
   if (PK.ghost && PK.model.root.userData.characterAsset) { PK.cam.position.set(0, 1.35, 4.3); PK.cam.lookAt(0, 1.05, 0); }
