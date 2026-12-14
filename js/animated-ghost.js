@@ -6,7 +6,7 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 
 // ghost type index (sim.js GHOSTS order) -> file id; add an entry when a new ghost_<id>.glb arrives
 export const ANIMATED_GHOSTS = { 0: 'tailhong' };
-const LOOK = { tailhong: { light: 0x9a5cff, scale: 1.15, trim: 0.8 } };
+const LOOK = { tailhong: { light: 0xd8ccff, scale: 1.15, trim: 0.95 } };
 const loops = new Set(['idle', 'walk', 'run', 'stun']);
 const cache = new Map();
 const loader = new GLTFLoader();
@@ -32,14 +32,14 @@ export function makeAnimatedGhost(type) {
     const cp = (m) => {
       const c = m.clone(); if (c.color) c.color.multiplyScalar(L.trim ?? 0.8);
       for (const k of Object.keys(c)) if (c[k]?.isTexture) { const t = c[k]; if (!texs.has(t)) texs.set(t, t.clone()); c[k] = texs.get(t); }
-      if (c.emissive) c.emissive.set(0x6a2aa8);
-      c.emissiveIntensity = 0.15; mats.push(c); return c;
+      if (c.emissive) c.emissive.set(0x8a5ac8);
+      c.emissiveIntensity = 0; mats.push(c); return c;
     };
     o.material = Array.isArray(o.material) ? o.material.map(cp) : cp(o.material);
     o.castShadow = true; o.frustumCulled = false;
   });
   // same eerie extras the procedural ghost has: its own purple light and the pre-fight shield
-  const light = new THREE.PointLight(L.light || 0x9a5cff, 3, 10, 1.6); light.position.y = 2.8; root.add(light);
+  const light = new THREE.PointLight(L.light || 0xd8ccff, 1.2, 8, 1.6); light.position.set(0, 2.6, 1.2); root.add(light);
   const shield = new THREE.Mesh(new THREE.IcosahedronGeometry(1.55, 2), new THREE.MeshBasicMaterial({ color: 0x8f5cff, transparent: true, opacity: 0.14, wireframe: true, depthWrite: false, blending: THREE.AdditiveBlending }));
   shield.position.y = 1.15; root.add(shield);
 
@@ -87,11 +87,11 @@ export function makeAnimatedGhost(type) {
     }
     body.rotation.z = st.stunned ? Math.sin(t * 30) * 0.05 : 0;
     flashV = Math.max(0, flashV - dt * 4);
-    const glow = 0.15 + flashV * 1.6 + (st.stunned ? 0.3 + Math.sin(t * 20) * 0.2 : 0);
+    const glow = flashV * 1.6 + (st.stunned ? 0.3 + Math.sin(t * 20) * 0.2 : 0);
     for (const m of mats) m.emissiveIntensity = glow;
     shield.visible = !!st.shield; shield.rotation.y += dt * 0.6; shield.rotation.x += dt * 0.2;
     shield.material.opacity = 0.12 + Math.sin(t * 3) * 0.04 + flashV * 0.4;
-    light.intensity = st.dead ? 0 : 3 + flashV * 8;
+    light.intensity = st.dead ? 0 : 1.2 + flashV * 8;
   }
   function setFade(a) {
     if (a === fade) return; fade = a;
