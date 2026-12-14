@@ -4,12 +4,12 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { makeDog as makeProceduralDog, makeGhost } from './models.js?v=1797238212';
-import { buildWorld, buildChest, resolve, los, setMap, MAPS, BOUNDS, BOXES, CIRCLES, runeTexture, findPath } from './world.js?v=1797238212';
-import { createSim, CFG, ROLES, ITEMS, ITEM_DESC, CHATS, GHOST_INFO, GHOSTS, ctxTargetFor, speedOf, dist, angLerp } from './sim.js?v=1797238212';
-import { myId, createRoom, joinRoom, findOpenRoom, room as openRoom } from './net.js?v=1797238212';
+import { makeDog as makeProceduralDog, makeGhost } from './models.js?v=1797238419';
+import { buildWorld, buildChest, resolve, los, setMap, MAPS, BOUNDS, BOXES, CIRCLES, runeTexture, findPath } from './world.js?v=1797238419';
+import { createSim, CFG, ROLES, ITEMS, ITEM_DESC, CHATS, GHOST_INFO, GHOSTS, ctxTargetFor, speedOf, dist, angLerp } from './sim.js?v=1797238419';
+import { myId, createRoom, joinRoom, findOpenRoom, room as openRoom } from './net.js?v=1797238419';
 
-import { preloadDogs, makeAnimatedDog, dogAssetStatus, ANIMATED } from './animated-dog.js?v=1797238212';
+import { preloadDogs, makeAnimatedDog, dogAssetStatus, ANIMATED } from './animated-dog.js?v=1797238419';
 
 // load the 3D dog in the background: the menu works at once, and a match uses it once it has arrived
 preloadDogs().then(() => { if (PK.r && PK.model && PK.idx < 6) pkSetModel(PK.idx); });
@@ -249,6 +249,21 @@ function hpBarSprite() {
   };
   return s;
 }
+// held-item badge above a dog: one shared texture per item, drawn once
+const ITEM_ICON = { yan: '📜', water: '💧', bell: '🔔', charm: '🧿' };
+const itemTex = {};
+function itemTexture(k) {
+  if (itemTex[k]) return itemTex[k];
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  g.beginPath(); g.arc(64, 64, 54, 0, Math.PI * 2); g.fillStyle = 'rgba(20,12,36,.82)'; g.fill();
+  g.lineWidth = 7; g.strokeStyle = '#ffd27a'; g.stroke();
+  g.font = '64px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ITEM_ICON[k] || '?', 64, 70);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return (itemTex[k] = t);
+}
+function itemSprite() {
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false, depthWrite: false }));
+  sp.scale.set(0.42, 0.42, 1); sp.visible = false; sp.renderOrder = 5; return sp;
+}
 function labelSprite(text, color = '#f3ece0') {
   const c = document.createElement('canvas'); c.width = 256; c.height = 64;
   const g = c.getContext('2d');
@@ -298,7 +313,9 @@ function buildMatch(setup) {
     bubble.position.y = 0.55; bubble.visible = false; model.root.add(bubble);
     const aura = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 1.6, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0x8dffb0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     aura.position.y = 0.8; model.root.add(aura);
-    R.dogs.push({ model, ringM, label, hpb, bubble, aura, auraT: 0, hpKey: '', rx: null, rz: 0, rh: 0, lastAc: 0 });
+    const itemB = itemSprite(); itemB.position.y = mine ? 1.6 : 1.85; model.root.add(itemB);
+    const itemPop = itemSprite(); model.root.add(itemPop);
+    R.dogs.push({ model, ringM, label, hpb, bubble, aura, itemB, itemPop, itemKey: null, popT: 0, auraT: 0, hpKey: '', rx: null, rz: 0, rh: 0, lastAc: 0 });
   }
   const gm = makeGhost(setup.ghost.type ?? 0); scene.add(gm.root);
   const marker = labelSprite('ผี', '#ff8a96'); marker.position.y = 3.3; marker.visible = false; gm.root.add(marker);
@@ -696,6 +713,15 @@ function step(dt) {
     v.ringM.material.color.set(d.state === 'down' ? 0xff5a6a : mine ? 0xffd27a : 0x9fe6ff);
     v.ringM.material.opacity = d.state === 'down' ? 0.5 + Math.sin(performance.now() / 125) * 0.4 : mine ? 0.85 : 0.35;
     if (v.label) v.label.position.y = d.state === 'down' ? 0.9 : 1.45;
+    // held item: badge for the dog team (the ghost never sees what dogs carry); a big pop when it is used
+    if (v.itemKey !== d.item) {
+      if (v.itemKey && !d.item && d.state !== 'out') { v.itemPop.material.map = itemTexture(v.itemKey); v.itemPop.material.needsUpdate = true; v.popT = 1; }
+      v.itemKey = d.item; if (d.item) { v.itemB.material.map = itemTexture(d.item); v.itemB.material.needsUpdate = true; }
+    }
+    v.itemB.visible = !!d.item && d.state !== 'out' && !amGhost();
+    if (v.itemB.visible) v.itemB.position.y = (d.state === 'down' ? 1.2 : mine ? 1.6 : 1.85) + Math.sin(performance.now() / 300 + i) * 0.04;
+    v.popT = Math.max(0, v.popT - dt * 1.1); v.itemPop.visible = v.popT > 0 && d.state !== 'out';
+    if (v.itemPop.visible) { const k = 1 - v.popT; const sc = 0.5 + k * 1.1; v.itemPop.scale.set(sc, sc, 1); v.itemPop.position.y = 1.7 + k * 0.9; v.itemPop.material.opacity = Math.min(1, v.popT * 2.2); }
   });
   const g = s.ghost, gv = R.ghost, gMine = g.id === ME;
   if (gv.rx == null || gMine || smooth === 1) { gv.rx = g.x; gv.rz = g.z; gv.rh = g.h; }
