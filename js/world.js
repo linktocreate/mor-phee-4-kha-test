@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // 3D map pieces (assets/map/map_<id>.glb). Loaded in the background at startup; a piece that is not
 // loaded yet when a match starts simply uses the procedural version below.
-export const MAP_PIECES = ['chedi', 'ubosot', 'wall', 'buddha', 'tree', 'bush'];
+export const MAP_PIECES = ['chedi', 'ubosot', 'wall', 'buddha', 'tree', 'bush', 'sala'];
 const pieces = new Map();
 const gl = new GLTFLoader();
 export const piecesReady = Promise.allSettled(MAP_PIECES.map(async (id) => {
@@ -422,6 +422,8 @@ export function buildWorld(scene, hi) {
     else if (kind === 'belltower') buildBellTower(scene, cx, cz, hw, { stone, roofRed, gold, world });
     else if (kind === 'fence') buildFence(scene, cx, cz, hw, hd, world.mat.wood);
     else if (kind === 'sala') {
+      // 3D sala (long side along z in the model): turn it to match the collider's long side
+      if (MAP_ID === 'ayutthaya' && placePiece(scene, 'sala', cx, cz, Math.max(hw, hd) * 2, hw > hd ? Math.PI / 2 : 0)) continue;
       const g = new THREE.Group(); g.position.set(cx, 0, cz); scene.add(g);
       add(g, new THREE.BoxGeometry(hw * 2, 0.4, hd * 2), stone, 0, 0.2, 0);
       for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(g, new THREE.CylinderGeometry(0.15, 0.15, 2.4, 6), world.mat.wood, sx * (hw - 0.3), 1.6, sz * (hd - 0.3));
