@@ -1,5 +1,5 @@
 // Authoritative match simulation (runs on the host / solo device). No rendering here.
-import { setMap, MAPS, resolve, los, findPath, SEAL_SPOTS, CHEST_SPOTS, SPAWNS, HIDES, inHide, BOUNDS } from './world.js?v=1797241747';
+import { setMap, MAPS, resolve, los, findPath, SEAL_SPOTS, CHEST_SPOTS, SPAWNS, HIDES, inHide, BOUNDS } from './world.js?v=1797242636';
 
 export const CFG = {
   MATCH: 600, PREP: 5, SEAL: 45, CHEST: 3, REVIVE: 5, SELF_REV: 3, DOWN_WAIT: 30,

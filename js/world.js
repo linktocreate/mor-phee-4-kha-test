@@ -1,5 +1,25 @@
 // The cursed temple map: visuals, colliders, nav grid.
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+// 3D map pieces (assets/map/map_<id>.glb). Loaded in the background at startup; a piece that is not
+// loaded yet when a match starts simply uses the procedural version below.
+export const MAP_PIECES = ['chedi'];
+const pieces = new Map();
+const gl = new GLTFLoader();
+export const piecesReady = Promise.allSettled(MAP_PIECES.map(async (id) => {
+  try { const g = await gl.loadAsync(new URL(`../assets/map/map_${id}.glb`, import.meta.url).href); pieces.set(id, g.scene); }
+  catch (e) { console.warn('[map piece] keeping procedural', id, e); }
+}));
+// place a piece so its footprint (widest side) is `size` metres; returns false when the piece is not available
+function placePiece(scene, id, x, z, size, rotY = 0) {
+  const src = pieces.get(id); if (!src) return false;
+  const o = src.clone(true);
+  const box = new THREE.Box3().setFromObject(o); const w = Math.max(box.max.x - box.min.x, box.max.z - box.min.z) || 1;
+  o.scale.setScalar(size / w); o.position.set(x, 0, z); o.rotation.y = rotY;
+  o.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; m.material = m.material.clone(); if (m.material.map) m.material.map = m.material.map.clone(); } });
+  scene.add(o); return true;
+}
 
 // The base layout is authored at 1x and spread out by K, so the temple grounds are bigger and full of cover.
 export const K = 1.45;
@@ -487,6 +507,7 @@ function buildTemple(scene, cx, cz, hw, hd, m) {
 }
 
 function buildChedi(scene, x, z, r, m) {
+  if (placePiece(scene, 'chedi', x, z, r * 2.1)) return;
   const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g);
   add(g, new THREE.BoxGeometry(r * 2.1, 0.8, r * 2.1), m.brickDark, 0, 0.4, 0);
   add(g, new THREE.BoxGeometry(r * 1.8, 0.7, r * 1.8), m.brick, 0, 1.15, 0);
