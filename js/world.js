@@ -4,13 +4,27 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // 3D map pieces (assets/map/map_<id>.glb). Loaded in the background at startup; a piece that is not
 // loaded yet when a match starts simply uses the procedural version below.
-export const MAP_PIECES = ['chedi', 'ubosot'];
+export const MAP_PIECES = ['chedi', 'ubosot', 'wall'];
 const pieces = new Map();
 const gl = new GLTFLoader();
 export const piecesReady = Promise.allSettled(MAP_PIECES.map(async (id) => {
   try { const g = await gl.loadAsync(new URL(`../assets/map/map_${id}.glb`, import.meta.url).href); pieces.set(id, g.scene); }
   catch (e) { console.warn('[map piece] keeping procedural', id, e); }
 }));
+// a wall collider is tiled with the 3m wall piece, stretched to fit exactly, with varied heights
+function placeWall(scene, cx, cz, hw, hd) {
+  const src = pieces.get('wall'); if (!src) return false;
+  const along = hw > hd, len = (along ? hw : hd) * 2, thick = (along ? hd : hw) * 2, n = Math.max(1, Math.round(len / 3));
+  for (let i = 0; i < n; i++) {
+    const o = src.clone(true), t = (i + 0.5) / n - 0.5, flip = Math.random() < 0.5 ? Math.PI : 0;
+    o.scale.set(len / n / 3, 0.85 + Math.random() * 0.45, thick / 0.5);
+    o.rotation.y = (along ? 0 : Math.PI / 2) + flip;
+    o.position.set(cx + (along ? t * len : 0), 0, cz + (along ? 0 : t * len));
+    o.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+    scene.add(o);
+  }
+  return true;
+}
 // place a piece so its footprint (widest side) is `size` metres; returns false when the piece is not available
 function placePiece(scene, id, x, z, size, rotY = 0) {
   const src = pieces.get(id); if (!src) return false;
@@ -401,6 +415,7 @@ export function buildWorld(scene, hi) {
       const roof = add(g, prismGeo(hd * 2 + 1, 1.4, hw * 2 + 1), roofRed, 0, 2.8, 0);
       roof.rotation.y = Math.PI / 2;
     } else { // broken brick wall
+      if (MAP_ID === 'ayutthaya' && placeWall(scene, cx, cz, hw, hd)) continue;
       const g = new THREE.Group(); g.position.set(cx, 0, cz); scene.add(g);
       const along = hw > hd, len = (along ? hw : hd) * 2, n = Math.ceil(len / 1.2);
       for (let i = 0; i < n; i++) {
