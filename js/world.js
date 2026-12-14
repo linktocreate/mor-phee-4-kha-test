@@ -368,8 +368,9 @@ export function buildWorld(scene, hi) {
       g.fillRect(Math.random() * w, Math.random() * w, 2 + Math.random() * 5, 2 + Math.random() * 5);
     }
   }, 14);
-  const gtex = tex('grass.jpg'); gtex.repeat.set(36, 30);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(240, 200), new THREE.MeshStandardMaterial({ map: gtex, color: LANNA ? 0x5f7458 : 0x7d8c78, roughness: 1 }));
+  // Ayutthaya: painted grass-and-dirt ground, one tile ≈ 4 m
+  const gtex = LANNA ? tex('grass.jpg') : tex('ground_grass.jpg'); if (LANNA) gtex.repeat.set(36, 30); else gtex.repeat.set(60, 50);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(240, 200), new THREE.MeshStandardMaterial({ map: gtex, color: LANNA ? 0x5f7458 : 0xe2e8da, roughness: 1 }));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
   const tiles = canvasTex(512, 512, (g, w) => {
     g.fillStyle = '#3e3a44'; g.fillRect(0, 0, w, w);
@@ -383,6 +384,8 @@ export function buildWorld(scene, hi) {
   }, 4);
   const court = new THREE.Mesh(new THREE.PlaneGeometry(34, 26), new THREE.MeshStandardMaterial({ map: tiles, roughness: 0.9, bumpMap: tex('brick_bump.jpg', false), bumpScale: 1.5 }));
   { const cb = TL.load('tex/brick_bump.jpg'); cb.wrapS = cb.wrapT = THREE.RepeatWrapping; cb.repeat.set(6, 5); court.material.bumpMap = cb; }
+  // Ayutthaya courtyard: old mossy brick paving, one tile ≈ 3 m
+  if (!LANNA) { const bt2 = tex('ground_brick.jpg'); bt2.repeat.set(34 / 3, 26 / 3); court.material = new THREE.MeshStandardMaterial({ map: bt2, color: 0xd8ccc8, roughness: 0.95 }); }
   court.visible = !LANNA; court.rotation.x = -Math.PI / 2; court.position.set(0, 0.02, -8 * K); court.scale.set(K, K, 1); court.receiveShadow = true; scene.add(court);
 
   const bt = tex('brick.jpg'), bb = tex('brick_bump.jpg', false);
