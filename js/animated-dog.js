@@ -6,10 +6,10 @@ const names = ['idle','walk','trot','gallop','bark','attack','dodge','skill','hi
 const loops = new Set(['idle','walk','trot','gallop','channel']);
 const cache = new Map();
 // add a role id here when its dog_<id>.glb is in assets/characters
-export const ANIMATED = ['mystic','fighter','detective'];
+export const ANIMATED = ['mystic','fighter','detective','soldier'];
 const files = Object.fromEntries(ANIMATED.map(id => [id, new URL(`../assets/characters/dog_${id}.glb`, import.meta.url).href]));
 // per-dog colour trim for the bright night lighting (dark coats need more)
-const TRIM = { mystic: 0.55, fighter: 0.8, detective: 0.6 };
+const TRIM = { mystic: 0.55, fighter: 0.8, detective: 0.6, soldier: 0.7 };
 const loader = new GLTFLoader();
 const pending = Object.entries(files).map(async ([id,url]) => {
   try {
