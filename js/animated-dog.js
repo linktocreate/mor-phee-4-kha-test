@@ -5,7 +5,11 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 const names = ['idle','walk','trot','gallop','bark','attack','dodge','skill','hit','down','revive','heal','channel'];
 const loops = new Set(['idle','walk','trot','gallop','channel']);
 const cache = new Map();
-const files = { mystic: new URL('../assets/characters/dog_mystic.glb', import.meta.url).href };
+// add a role id here when its dog_<id>.glb is in assets/characters
+export const ANIMATED = ['mystic','fighter'];
+const files = Object.fromEntries(ANIMATED.map(id => [id, new URL(`../assets/characters/dog_${id}.glb`, import.meta.url).href]));
+// per-dog colour trim for the bright night lighting (dark coats need more)
+const TRIM = { mystic: 0.55, fighter: 0.8 };
 const loader = new GLTFLoader();
 const pending = Object.entries(files).map(async ([id,url]) => {
   try {
@@ -32,6 +36,8 @@ export function makeAnimatedDog(id) {
     o.geometry=o.geometry.clone();
     const copyMat=m=>{
       const c=m.clone();
+      // the game's night scene is lit brightly for readability; tone the scanned colours down so the dog keeps its dark coat
+      if(c.color) c.color.multiplyScalar(TRIM[id] ?? 0.8);
       for(const k of Object.keys(c)) if(c[k]?.isTexture) {
         const tex=c[k]; if(!textures.has(tex)) textures.set(tex,tex.clone()); c[k]=textures.get(tex);
       }
