@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // 3D map pieces (assets/map/map_<id>.glb). Loaded in the background at startup; a piece that is not
 // loaded yet when a match starts simply uses the procedural version below.
-export const MAP_PIECES = ['chedi', 'ubosot', 'wall'];
+export const MAP_PIECES = ['chedi', 'ubosot', 'wall', 'buddha'];
 const pieces = new Map();
 const gl = new GLTFLoader();
 export const piecesReady = Promise.allSettled(MAP_PIECES.map(async (id) => {
@@ -315,6 +315,7 @@ export function runeTexture() {
 }
 
 export function buildWorld(scene, hi) {
+  ruinN = 0;
   const world = { updaters: [], seals: [], chests: [] };
 
   // sky & fog
@@ -540,7 +541,18 @@ function buildChedi(scene, x, z, r, m) {
   add(g, new THREE.ConeGeometry(0.3, 3.2, 8), m.gold, 0, 9.6, 0);
   for (let i = 0; i < 5; i++) add(g, new THREE.BoxGeometry(0.6, 0.4, 0.6), m.moss, (Math.random() - 0.5) * r * 1.6, 1.55, (Math.random() - 0.5) * r * 1.6);
 }
+let ruinN = 0;
 function buildRuin(scene, x, z, r, m) {
+  // every other ruin on the Ayutthaya map becomes a weathered Buddha on a brick plinth, facing the middle of the grounds
+  if (MAP_ID === 'ayutthaya' && pieces.has('buddha') && ruinN++ % 2 === 0) {
+    const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g);
+    add(g, new THREE.BoxGeometry(r * 2, 0.7, r * 2), m.brickDark, 0, 0.35, 0);
+    add(g, new THREE.BoxGeometry(r * 1.6, 0.35, r * 1.4), m.brick, 0, 0.87, 0);
+    for (let i = 0; i < 4; i++) add(g, new THREE.BoxGeometry(0.4, 0.3, 0.6), m.brick, Math.cos(i * 1.6) * (r + 0.4), 0.15, Math.sin(i * 1.6) * (r + 0.4));
+    placePiece(g, 'buddha', 0, 0, r * 1.4, 0); g.children[g.children.length - 1].position.y = 1.04;
+    g.rotation.y = Math.atan2(-x, -z);
+    return;
+  }
   const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = Math.random() * 3; scene.add(g);
   add(g, new THREE.BoxGeometry(r * 2, 0.7, r * 2), m.brickDark, 0, 0.35, 0);
   const h = 2.2 + Math.random() * 1.6;
