@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // 3D map pieces (assets/map/map_<id>.glb). Loaded in the background at startup; a piece that is not
 // loaded yet when a match starts simply uses the procedural version below.
-export const MAP_PIECES = ['chedi'];
+export const MAP_PIECES = ['chedi', 'ubosot'];
 const pieces = new Map();
 const gl = new GLTFLoader();
 export const piecesReady = Promise.allSettled(MAP_PIECES.map(async (id) => {
@@ -475,8 +475,22 @@ function prismGeo(width, height, length) {
   return g;
 }
 
+const UBOSOT_ROT = Math.PI / 2;
+function templeLights(g, hd, m) {
+  // candles & incense glow at the steps
+  for (let i = -2; i <= 2; i++) {
+    const c = add(g, new THREE.CylinderGeometry(0.06, 0.06, 0.3, 6), new THREE.MeshStandardMaterial({ color: 0xf1e6cf }), i * 0.6, 0.85, hd + 0.15, false);
+    const f = add(g, new THREE.SphereGeometry(0.06, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffc46b }), i * 0.6, 1.06, hd + 0.15, false);
+    m.world.updaters.push((t) => { f.scale.y = 1.2 + Math.sin(t * 13 + i) * 0.3; });
+  }
+  const lamp = new THREE.PointLight(0xffa64d, 6, 9, 1.8); lamp.position.set(0, 1.6, hd + 1); g.add(lamp);
+  m.world.updaters.push((t) => { lamp.intensity = 6 + Math.sin(t * 9) * 0.8 + Math.sin(t * 23) * 0.4; });
+}
 function buildTemple(scene, cx, cz, hw, hd, m) {
   const g = new THREE.Group(); g.position.set(cx, 0, cz); scene.add(g);
+  // 3D model: its long side runs along z, so turn it to lie along x like the collider
+  // the model's door ends up on the +x gable, so the candles and lamp go there
+  if (placePiece(scene, 'ubosot', cx, cz, hw * 2, UBOSOT_ROT)) { const f = new THREE.Group(); f.rotation.y = Math.PI / 2; g.add(f); templeLights(f, hw - 0.3, m); return; }
   add(g, new THREE.BoxGeometry(hw * 2 + 0.6, 0.7, hd * 2 + 0.6), m.stone, 0, 0.35, 0);
   add(g, new THREE.BoxGeometry(hw * 2 - 0.6, 3.6, hd * 2 - 1.4), m.brick, 0, 2.5, 0);
   add(g, new THREE.BoxGeometry(2.2, 2.8, 0.1), new THREE.MeshStandardMaterial({ color: 0x0a0612 }), 0, 2.1, hd - 0.68);
@@ -496,14 +510,7 @@ function buildTemple(scene, cx, cz, hw, hd, m) {
       ch.rotation.z = -sx * 0.5;
     }
   }
-  // candles & incense glow at the steps
-  for (let i = -2; i <= 2; i++) {
-    const c = add(g, new THREE.CylinderGeometry(0.06, 0.06, 0.3, 6), new THREE.MeshStandardMaterial({ color: 0xf1e6cf }), i * 0.6, 0.85, hd + 0.15, false);
-    const f = add(g, new THREE.SphereGeometry(0.06, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffc46b }), i * 0.6, 1.06, hd + 0.15, false);
-    m.world.updaters.push((t) => { f.scale.y = 1.2 + Math.sin(t * 13 + i) * 0.3; });
-  }
-  const lamp = new THREE.PointLight(0xffa64d, 6, 9, 1.8); lamp.position.set(0, 1.6, hd + 1); g.add(lamp);
-  m.world.updaters.push((t) => { lamp.intensity = 6 + Math.sin(t * 9) * 0.8 + Math.sin(t * 23) * 0.4; });
+  templeLights(g, hd, m);
 }
 
 function buildChedi(scene, x, z, r, m) {
