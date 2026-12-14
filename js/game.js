@@ -4,12 +4,12 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { makeDog as makeProceduralDog, makeGhost } from './models.js?v=1797248431';
-import { buildWorld, buildChest, resolve, los, setMap, MAPS, BOUNDS, BOXES, CIRCLES, runeTexture, findPath } from './world.js?v=1797248431';
-import { createSim, CFG, ROLES, ITEMS, ITEM_DESC, CHATS, GHOST_CHATS, GHOST_INFO, GHOSTS, ctxTargetFor, speedOf, dist, angLerp } from './sim.js?v=1797248431';
-import { myId, createRoom, joinRoom, findOpenRoom, room as openRoom } from './net.js?v=1797248431';
+import { makeDog as makeProceduralDog, makeGhost } from './models.js?v=1797248866';
+import { buildWorld, buildChest, resolve, los, setMap, MAPS, BOUNDS, BOXES, CIRCLES, runeTexture, findPath } from './world.js?v=1797248866';
+import { createSim, CFG, ROLES, ITEMS, ITEM_DESC, CHATS, GHOST_CHATS, GHOST_INFO, GHOSTS, ctxTargetFor, speedOf, dist, angLerp } from './sim.js?v=1797248866';
+import { myId, createRoom, joinRoom, findOpenRoom, room as openRoom } from './net.js?v=1797248866';
 
-import { preloadDogs, makeAnimatedDog, dogAssetStatus, ANIMATED } from './animated-dog.js?v=1797248431';
+import { preloadDogs, makeAnimatedDog, dogAssetStatus, ANIMATED } from './animated-dog.js?v=1797248866';
 
 // load the 3D dog in the background: the menu works at once, and a match uses it once it has arrived
 preloadDogs().then(() => { if (PK.r && PK.model && PK.idx < 6) pkSetModel(PK.idx); });
@@ -18,7 +18,7 @@ function makeDogForRole(role) {
   return makeAnimatedDog(r.id) || makeProceduralDog(r.look);
 }
 window.__dogAssetStatus = dogAssetStatus;
-import { makeAnimatedGhost, ghostsReady, ghostAssetReady, ANIMATED_GHOSTS } from './animated-ghost.js?v=1797248431';
+import { makeAnimatedGhost, ghostsReady, ghostAssetReady, ANIMATED_GHOSTS } from './animated-ghost.js?v=1797248866';
 const makeGhostFor = (type) => makeAnimatedGhost(type) || makeGhost(type);
 ghostsReady.then(() => { if (PK.r && PK.model && PK.idx >= 6 && ghostAssetReady(PK.idx - 6)) pkSetModel(PK.idx); });
 
@@ -95,6 +95,19 @@ function noise(dur, vol = 0.3, freq = 1200, q = 1, at = 0, out = null) {
   n.buffer = b; n.connect(f).connect(g).connect(out || master); n.start(t);
 }
 const SFX = {
+  // a lone dog howling in the night: rising, quivering, falling; through the temple reverb
+  howl: (v = 0.1, pitch = 1) => {
+    if (!AC) return; const t = AC.currentTime, d = 2.4 + Math.random() * 0.8;
+    const o = AC.createOscillator(), o2 = AC.createOscillator(), f1 = AC.createBiquadFilter(), f2 = AC.createBiquadFilter(), g = AC.createGain(), lfo = AC.createOscillator(), lg = AC.createGain();
+    o.type = 'sawtooth'; o2.type = 'triangle'; f1.type = 'bandpass'; f1.frequency.value = 850; f1.Q.value = 2.5; f2.type = 'bandpass'; f2.frequency.value = 2100; f2.Q.value = 4;
+    const p = 430 * pitch;
+    for (const x of [o, o2]) { x.frequency.setValueAtTime(p * 0.8, t); x.frequency.exponentialRampToValueAtTime(p * 1.45, t + 0.55); x.frequency.setValueAtTime(p * 1.45, t + d * 0.6); x.frequency.exponentialRampToValueAtTime(p * 0.85, t + d); }
+    lfo.frequency.value = 6.5; lg.gain.value = 9 * pitch; lfo.connect(lg); lg.connect(o.frequency); lg.connect(o2.frequency);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.35); g.gain.setValueAtTime(v, t + d * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    const mix = AC.createGain(); mix.gain.value = 1; o.connect(f1); o.connect(f2); o2.connect(mix); f1.connect(g); f2.connect(g); mix.connect(g);
+    const pan = AC.createStereoPanner ? AC.createStereoPanner() : null; if (pan) { pan.pan.value = Math.random() * 1.6 - 0.8; g.connect(pan).connect(REV); pan.connect(master); } else { g.connect(REV); g.connect(master); }
+    for (const x of [o, o2, lfo]) { x.start(t); x.stop(t + d + 0.1); }
+  },
   bark: (v = 0.35) => { noise(0.12, v, 900, 2); tone(420, 0.14, 'square', v * 0.5, 0.55); },
   bite: (v = 0.25) => { noise(0.08, v, 2400, 1.5); tone(180, 0.1, 'triangle', v, 0.5); },
   hurt: () => { tone(110, 0.3, 'sawtooth', 0.35, 0.4); noise(0.2, 0.3, 300, 1); },
@@ -149,11 +162,36 @@ const SFX = {
 };
 
 // ---------------------------------------------------------------- music (procedural, Thai pentatonic ranat + ching + drum)
-const MUS = { on: true, bus: null, next: 0, step: 0 };
+// Thai classical tuning: 7 equal steps per octave; pentatonic degrees like a piphat ensemble
+const TH = (k) => 196 * Math.pow(2, k / 7);
+const PENTA = [0, 1, 2, 4, 5, 7, 8, 9, 11, 12, 14, 15, 16];
+const PF = (i) => TH(PENTA[Math.max(0, Math.min(PENTA.length - 1, i))]);
+// pi (Thai oboe) lines: slow, lonely, sliding between notes. -1 = hold/rest
+const PI_HUNT = [6, -1, -1, -1, 7, -1, 6, -1, 4, -1, -1, -1, -1, -1, -1, -1, 5, -1, 4, -1, 3, -1, 4, -1, 2, -1, -1, -1, -1, -1, -1, -1];
+const PI_CALM = [7, -1, -1, -1, -1, -1, 8, -1, 7, -1, -1, -1, 5, -1, -1, -1, 4, -1, -1, -1, 5, -1, 4, -1, 2, -1, -1, -1, -1, -1, -1, -1];
+const PI_FIGHT = [9, -1, 8, 7, 8, -1, 7, 5, 7, -1, 5, 4, 5, -1, 4, 2, 4, 5, 7, -1, 8, 7, 5, -1, 4, 5, 4, 2, 4, -1, -1, -1];
+// ranat ek (xylophone): sparse doubled-octave plucks while hunting, running eighths in the fight
+const RAN_HUNT = [9, -1, -1, 8, -1, -1, 7, -1, -1, -1, 5, -1, -1, -1, -1, -1, 8, -1, -1, 7, -1, -1, 5, -1, -1, -1, 4, -1, -1, -1, -1, -1];
+const RAN_FIGHT = [7, 8, 9, 8, 7, 5, 7, 8, 9, 10, 9, 8, 7, 8, 7, 5, 4, 5, 7, 5, 4, 2, 4, 5, 7, 5, 4, 5, 7, 8, 9, 8];
+function piVoice(freq, dur, at, out, vol, from) {
+  if (!AC) return;
+  const o = AC.createOscillator(), bp = AC.createBiquadFilter(), lp = AC.createBiquadFilter(), g = AC.createGain(), lfo = AC.createOscillator(), lg = AC.createGain();
+  o.type = 'sawtooth'; bp.type = 'bandpass'; bp.frequency.value = 1150; bp.Q.value = 1.1; lp.type = 'lowpass'; lp.frequency.value = 2600;
+  if (from) { o.frequency.setValueAtTime(from, at); o.frequency.exponentialRampToValueAtTime(freq, at + 0.16); } else { o.frequency.setValueAtTime(freq * 0.97, at); o.frequency.exponentialRampToValueAtTime(freq, at + 0.08); }
+  lfo.frequency.value = 5.2; lg.gain.setValueAtTime(0, at); lg.gain.linearRampToValueAtTime(freq * 0.014, at + Math.min(0.5, dur * 0.5)); lfo.connect(lg).connect(o.frequency);
+  g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + 0.07); g.gain.setValueAtTime(vol, at + dur * 0.75); g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  o.connect(bp).connect(lp).connect(g).connect(out); o.start(at); lfo.start(at); o.stop(at + dur + 0.05); lfo.stop(at + dur + 0.05);
+}
+function ranat(freq, at, out, vol) {
+  tone(freq, 0.42, 'triangle', vol, 0, at, out); tone(freq * 2, 0.22, 'sine', vol * 0.55, 0, at, out); tone(freq * 3.98, 0.08, 'sine', vol * 0.25, 0, at, out);
+  noise(0.025, vol * 0.5, 4200, 3, at, out); // mallet click
+}
+function gongCircle(freq, at, out, vol) { // khong wong: inharmonic bronze partials, slightly beating
+  tone(freq, 1.8, 'sine', vol, 0, at, out); tone(freq * 1.004, 1.8, 'sine', vol * 0.6, 0, at, out);
+  tone(freq * 2.76, 0.9, 'sine', vol * 0.35, 0, at, out); tone(freq * 5.4, 0.45, 'sine', vol * 0.15, 0, at, out);
+}
+const MUS = { on: true, bus: null, next: 0, step: 0, piLast: 0 };
 try { MUS.on = localStorage.getItem('m4k-mus') !== '0'; } catch (e) {}
-const SCALE = [220, 247, 294, 330, 370, 440, 494, 587, 659, 740];
-const MEL_HUNT = [5, -1, 4, -1, 2, -1, 3, 4, 5, -1, -1, 7, 5, -1, 4, -1, 2, -1, 0, -1, 2, 3, 2, -1, 0, -1, -1, -1, 1, -1, 2, -1];
-const MEL_FIGHT = [5, 7, 8, 7, 5, 4, 5, 7, 9, 8, 7, 5, 4, 2, 4, 5, 7, 5, 4, 2, 0, 2, 4, 5, 4, 2, 1, 2, 4, -1, 5, -1];
 function setMusic(on) {
   MUS.on = on; try { localStorage.setItem('m4k-mus', on ? '1' : '0'); } catch (e) {}
   if (MUS.bus) MUS.bus.gain.setTargetAtTime(on ? 0.5 : 0, AC.currentTime, 0.2);
@@ -163,31 +201,33 @@ function setMusic(on) {
 function musicTick() {
   if (!AC || !MUS.bus || !MUS.on) return;
   const s = state(), fight = s?.phase === 'fight', calm = !s;
-  const spb = 60 / (MUS.final && !calm ? 156 : fight ? 138 : calm ? 66 : 96) / 2, dg = MUS.danger || 0;
-  MUS.bus.gain.setTargetAtTime(0.5 * (1 - dg * 0.35), AC.currentTime, 0.3);
+  const spb = 60 / (MUS.final && !calm ? 150 : fight ? 128 : calm ? 58 : 72) / 2, dg = MUS.danger || 0;
+  MUS.bus.gain.setTargetAtTime(0.5 * (1 - dg * 0.3), AC.currentTime, 0.3);
   if (MUS.next < AC.currentTime - 0.5) MUS.next = AC.currentTime + 0.05;
   while (MUS.next < AC.currentTime + 0.3) {
-    const t = MUS.next, i = MUS.step % 32, mel = fight ? MEL_FIGHT : MEL_HUNT, n = mel[i], out = MUS.bus;
-    if (n >= 0) {
-      const f = SCALE[n];
-      if (fight || calm) { tone(f, 0.32, 'triangle', 0.11, 0, t, out); tone(f * 2, 0.12, 'sine', 0.05, 0, t, out); }
-      else if (i % 2 === 0) { tone(f * 2, 0.9, 'sine', 0.07, 0.998, t, out); tone(f * 2 * 1.013, 0.9, 'sine', 0.05, 0.998, t, out); tone(f * 4.02, 0.25, 'sine', 0.02, 1, t, out); } // out-of-tune music box
-    }
-    if (i % 4 === 0) noise(0.05, 0.05, 6500, 8, t, out);            // ching (closed)
-    if (i % 8 === 6) noise(0.35, 0.045, 5200, 6, t, out);           // chap (open)
-    if (i % 16 === 0) tone(110, 2.4, 'sawtooth', 0.035, 0, t, out); // drone
-    if (fight && (i % 8 === 0 || i % 8 === 3 || i % 8 === 6)) { tone(95, 0.22, 'sine', 0.22, 0.5, t, out); noise(0.06, 0.06, 200, 1, t, out); } // thon drum
-    if (!calm) {
-      const BASS = [110, 0, 110, 0, 131, 0, 110, 147, 110, 0, 110, 0, 165, 147, 131, 98];
-      const b = BASS[i % 16]; if (b) tone(b / 2, spb * 1.6, 'sawtooth', fight ? 0.1 : 0.08, 0.98, t, out);          // driving bass
-      if (i % 8 === 0 || (fight ? i % 8 === 4 : i % 16 === 6)) tone(62, 0.3, 'sine', fight ? 0.45 : 0.36, 0.45, t, out); // kick
-      if (i % 8 === 4) noise(0.12, fight ? 0.12 : 0.07, 1800, 0.9, t, out);                                            // snare
-      if (i >= 28) { tone(140 - (i - 28) * 12, 0.18, 'sine', 0.2, 0.6, t, out); noise(0.05, 0.05, 400, 1, t, out); } // taiko roll into the next bar
-      if (dg > 0.15 && i % 2 === 0) { tone(440, spb * 2.2, 'sawtooth', 0.025 + dg * 0.05, 1, t, out); tone(466, spb * 2.2, 'sawtooth', 0.02 + dg * 0.045, 1, t, out); } // dissonant tension strings
-      if (MUS.final && i % 2 === 1) noise(0.03, 0.05, 7000, 6, t, out);                                               // fast ticking hats
-    }
-    if (!fight && !calm && i % 16 === 8) tone(98, 0.5, 'sine', 0.12, 0.6, t, out);
-    if (!calm && i % 8 === 0 && Math.random() < 0.05 + dg * 0.25) { const r = Math.random(); (dg > 0.35 && r < 0.5 ? SFX.whisper : r < 0.3 ? SFX.wail : r < 0.6 ? SFX.bell : r < 0.8 ? SFX.creak : SFX.whisper)(); }
+    const t = MUS.next, i = MUS.step % 32, out = MUS.bus;
+    // pi melody: holds until the next note, scooping up into each new pitch
+    const pl = fight ? PI_FIGHT : calm ? PI_CALM : PI_HUNT, pn = pl[i];
+    if (pn >= 0) { let len = 1; while (len < 8 && pl[(i + len) % 32] < 0) len++; const f = PF(pn) * (fight ? 1 : 1); piVoice(f, spb * len * 1.02, t, out, fight ? 0.07 : 0.055, MUS.piLast || 0); MUS.piLast = f; }
+    // ranat
+    const rl = fight ? RAN_FIGHT : RAN_HUNT, rn = rl[i];
+    if (rn >= 0 && (fight || !calm || i % 2 === 0)) { const f = PF(rn); ranat(f, t, out, fight ? 0.07 : 0.06); if (!fight) ranat(f / 2, t + 0.01, out, 0.04); }
+    if (!fight && i % 4 === 2 && Math.random() < 0.25) ranat(PF(6 + ((Math.random() * 4) | 0)) * 2, t, out, 0.025); // a stray high note, like a ghost touching the keys
+    // khong wong on the strong beats
+    if (i % 8 === 0) gongCircle(PF(fight ? [0, 2, 1, 2][(i / 8) | 0] : [0, 1, 0, 2][(i / 8) | 0]), t, out, calm ? 0.07 : 0.09);
+    // ching (closed) and chap (open) keep time the Thai way
+    if (i % 4 === 0) noise(0.05, 0.05, 6500, 8, t, out);
+    if (i % 8 === 6 || (fight && i % 8 === 2)) noise(0.35, 0.045, 5200, 6, t, out);
+    // thon / klong drums: soft heartbeat while hunting, klong khaek pattern in the fight
+    if (!calm && !fight && (i % 16 === 0 || i % 16 === 3)) { tone(92, 0.3, 'sine', 0.2, 0.55, t, out); noise(0.05, 0.04, 180, 1, t, out); }
+    if (fight && [0, 3, 6, 8, 11, 14].includes(i % 16)) { tone(i % 8 === 0 ? 88 : 130, 0.2, 'sine', i % 8 === 0 ? 0.3 : 0.16, 0.5, t, out); noise(0.05, 0.06, i % 8 === 0 ? 160 : 700, 1, t, out); }
+    if (fight && i >= 28) { tone(150 - (i - 28) * 14, 0.16, 'sine', 0.18, 0.6, t, out); }
+    if (i % 16 === 0) tone(TH(-7), 2.6, 'sawtooth', 0.025, 0, t, out); // low drone
+    if (!calm && dg > 0.15 && i % 2 === 0) { piVoice(PF(9) * 1.02, spb * 2, t, out, 0.02 + dg * 0.04, PF(9)); } // the pi wavers sharp when the ghost is near
+    if (MUS.final && !calm && i % 2 === 1) noise(0.03, 0.05, 7000, 6, t, out);
+    // dogs howling far away, sometimes answered by another
+    if (!fight && i % 16 === 4 && Math.random() < (calm ? 0.12 : 0.1)) { SFX.howl(0.07 + Math.random() * 0.05); if (Math.random() < 0.45) setTimeout(() => SFX.howl(0.05, 0.86 + Math.random() * 0.1), 1300 + Math.random() * 900); }
+    if (!calm && i % 8 === 0 && Math.random() < 0.04 + dg * 0.22) { const r = Math.random(); (dg > 0.35 && r < 0.5 ? SFX.whisper : r < 0.3 ? SFX.wail : r < 0.6 ? SFX.bell : r < 0.8 ? SFX.creak : SFX.whisper)(); }
     MUS.next += spb; MUS.step++;
   }
 }
@@ -705,14 +745,19 @@ function step(dt) {
     // floating hp bar, shield bubble, heal aura
     const key = `${d.hp}/${d.maxHp}/${d.state}`;
     if (v.hpKey !== key) { v.hpKey = key; const fr = d.state === 'alive' ? d.hp / d.maxHp : d.state === 'down' ? 0 : 0; v.hpb.userData.draw(fr, d.hp <= 1 ? '#ff5a6a' : mine ? '#ffd27a' : '#7fe08a', d.maxHp); }
-    const hideFromMe = amGhost() && d.hidden;
-    v.hpb.visible = d.state === 'alive' && !hideFromMe; if (v.label) v.label.visible = !hideFromMe;
+    // what the ghost player can see of a dog: name/HP tags only up close (they draw through walls),
+    // and a dog hidden in the grass vanishes unless the ghost is right on top of it or it has been revealed
+    const gd = amGhost() ? Math.hypot(d.x - s.ghost.x, d.z - s.ghost.z) : 0;
+    const exposed = d.seenT > 0 || s.revealT > 0;
+    const hideFromMe = amGhost() && (d.hidden ? !exposed && gd > 2.5 : false);
+    const tagsForGhost = !amGhost() || (!d.hidden && gd < 7) || exposed;
+    v.hpb.visible = d.state === 'alive' && !hideFromMe && tagsForGhost; if (v.label) v.label.visible = !hideFromMe && tagsForGhost;
     v.bubble.visible = d.state === 'alive' && (d.shieldT > 0 || d.charmT > 0);
     if (v.bubble.visible) { v.bubble.material.color.set(d.shieldT > 0 ? 0x9fe6ff : 0xffd27a); v.bubble.material.opacity = 0.18 + Math.sin(performance.now() / 150) * 0.06; }
     v.auraT = Math.max(0, v.auraT - dt); v.aura.material.opacity = Math.min(0.45, v.auraT * 0.5); v.aura.rotation.y += dt * 3;
     const mode = d.state === 'down' ? 'down' : d.state === 'out' ? 'dead' : d.chan?.kind === 'seal' ? 'channel' : 'move';
     v.model.update(dt, { speed: d.sp, mode });
-    v.model.root.visible = d.state !== 'out';
+    v.model.root.visible = d.state !== 'out' && !hideFromMe;
     v.ringM.material.color.set(d.state === 'down' ? 0xff5a6a : mine ? 0xffd27a : 0x9fe6ff);
     v.ringM.material.opacity = d.state === 'down' ? 0.5 + Math.sin(performance.now() / 125) * 0.4 : mine ? 0.85 : 0.35;
     if (v.label) v.label.position.y = d.state === 'down' ? 0.9 : 1.45;
