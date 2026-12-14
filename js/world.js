@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // 3D map pieces (assets/map/map_<id>.glb). Loaded in the background at startup; a piece that is not
 // loaded yet when a match starts simply uses the procedural version below.
-export const MAP_PIECES = ['chedi', 'ubosot', 'wall', 'buddha', 'tree'];
+export const MAP_PIECES = ['chedi', 'ubosot', 'wall', 'buddha', 'tree', 'bush'];
 const pieces = new Map();
 const gl = new GLTFLoader();
 export const piecesReady = Promise.allSettled(MAP_PIECES.map(async (id) => {
@@ -472,6 +472,17 @@ export function buildWorld(scene, hi) {
     dm.scale.set(1.3 + Math.random() * 0.5, 1.9 + Math.random() * 0.7, 1.3 + Math.random() * 0.5); dm.updateMatrix(); tall.setMatrixAt(ti++, dm.matrix);
   }
   tall.castShadow = hi; tall.receiveShadow = true; scene.add(tall);
+  // leafy bushes around each hiding spot (Ayutthaya), drawn as one instanced mesh
+  let bushMesh = null; pieces.get('bush')?.traverse((o) => { if (o.isMesh && !bushMesh) bushMesh = o; });
+  if (MAP_ID === 'ayutthaya' && bushMesh) {
+    const per = 4, bm = new THREE.InstancedMesh(bushMesh.geometry, bushMesh.material, HIDES.length * per); let bi = 0;
+    for (const [hx, hz, hr] of HIDES) for (let k = 0; k < per; k++) {
+      const a = (k / per) * 6.28 + Math.random() * 1.2, d = hr * (0.35 + Math.random() * 0.45), sc = 1.1 + Math.random() * 0.45;
+      dm.position.set(hx + Math.cos(a) * d, 0, hz + Math.sin(a) * d); dm.rotation.set(0, Math.random() * 6.28, 0);
+      dm.scale.set(sc, sc * (0.9 + Math.random() * 0.3), sc); dm.updateMatrix(); bm.setMatrixAt(bi++, dm.matrix);
+    }
+    bm.castShadow = hi; bm.receiveShadow = true; scene.add(bm);
+  }
   world.updaters.push((t) => { tall.rotation.z = Math.sin(t * 0.8) * 0.004; });
   // stone lanterns along the courtyard
   for (const [x, z, lit] of (LANNA ? [[-6, -3, true], [6, -3, false], [-26, 18, false], [22, 10, true], [-40, -2, false], [40, -14, true], [-12, -28, false]] : [[-17, 6, true], [17, 9, false], [-26, -35, false], [30, -4, true], [0, 12.5, false], [-46, 2, true], [40, -26, false]])) buildLantern(scene, x, z, lit, stone, world, hi);

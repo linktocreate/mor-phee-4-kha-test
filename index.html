@@ -6,7 +6,7 @@
 <title>หมอผีสี่ขา – Prototype</title>
 <script>
 // auto-update: if a newer build is online than the page the phone has cached, reload once onto a fresh url
-window.BUILD = '1797245381';
+window.BUILD = '1797245485';
 if (window.BUILD !== 'dev') fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then((r) => r.json()).then((j) => {
   if (j.v && j.v !== window.BUILD && !location.search.includes('v=' + j.v)) location.replace(location.pathname + '?v=' + j.v);
 }).catch(() => {});
@@ -44,7 +44,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <canvas id="c" aria-label="ฉากเกม"></canvas>
 
 <style>
-#menu{background:#120b22 url(cover.jpg?v=1797245381) no-repeat;background-size:cover;background-position:center top;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:4vh max(5vw,var(--sa-l)) 5vh}
+#menu{background:#120b22 url(cover.jpg?v=1797245485) no-repeat;background-size:cover;background-position:center top;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:4vh max(5vw,var(--sa-l)) 5vh}
 #menu::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(18,11,34,0) 45%,rgba(18,11,34,.9) 80%)}
 #menu h1{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 #menu>*{position:relative}
@@ -131,7 +131,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   <div class="row" style="justify-content:space-between">
     <div class="row small">ความยาก:
       <span class="seg" id="dSeg"><button data-d="0">ง่าย</button> <button data-d="1" class="sel">ปกติ</button> <button data-d="2">ยาก</button></span>
-      &nbsp;แผนที่: <span class="seg mapSeg" id="mapSeg"><button data-m="ayutthaya"><img src="assets/map_ayutthaya.jpg?v=1797245381" alt="">วัดร้าง (อยุธยา)</button> <button data-m="lanna"><img src="assets/map_lanna.jpg?v=1797245381" alt="">วัดป่า (ล้านนา)</button> <button data-m="random" class="sel"><img src="assets/map_random.jpg?v=1797245381" alt=""><span class="q">?</span>สุ่ม</button></span>
+      &nbsp;แผนที่: <span class="seg mapSeg" id="mapSeg"><button data-m="ayutthaya"><img src="assets/map_ayutthaya.jpg?v=1797245485" alt="">วัดร้าง (อยุธยา)</button> <button data-m="lanna"><img src="assets/map_lanna.jpg?v=1797245485" alt="">วัดป่า (ล้านนา)</button> <button data-m="random" class="sel"><img src="assets/map_random.jpg?v=1797245485" alt=""><span class="q">?</span>สุ่ม</button></span>
     </div>
     <div class="row"><button class="btn" id="bSelBack">กลับ</button><button class="btn primary" id="bStart">เริ่มเกม</button></div>
   </div>
@@ -355,6 +355,6 @@ button{font:inherit;color:inherit;cursor:pointer}
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
 </script>
-<script type="module" src="js/game.js?v=1797245381"></script>
+<script type="module" src="js/game.js?v=1797245485"></script>
 </body>
 </html>
