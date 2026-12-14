@@ -4,13 +4,25 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // 3D map pieces (assets/map/map_<id>.glb). Loaded in the background at startup; a piece that is not
 // loaded yet when a match starts simply uses the procedural version below.
-export const MAP_PIECES = ['chedi', 'ubosot', 'wall', 'buddha'];
+export const MAP_PIECES = ['chedi', 'ubosot', 'wall', 'buddha', 'tree'];
 const pieces = new Map();
 const gl = new GLTFLoader();
 export const piecesReady = Promise.allSettled(MAP_PIECES.map(async (id) => {
-  try { const g = await gl.loadAsync(new URL(`../assets/map/map_${id}.glb`, import.meta.url).href); pieces.set(id, g.scene); }
+  try {
+    const g = await gl.loadAsync(new URL(`../assets/map/map_${id}.glb`, import.meta.url).href);
+    // see-through parts (leaf cards) are drawn as cut-outs, so they sort correctly and cast leafy shadows
+    g.scene.traverse((o) => { if (o.isMesh && o.material.transparent) { o.material.transparent = false; o.material.alphaTest = 0.5; o.material.depthWrite = true; o.material.side = THREE.DoubleSide; } });
+    pieces.set(id, g.scene);
+  }
   catch (e) { console.warn('[map piece] keeping procedural', id, e); }
 }));
+// bodhi tree model at a given scale (1 = 8 m tall), random turn
+function placeTree(scene, x, z, k) {
+  const src = pieces.get('tree'); if (!src) return false;
+  const o = src.clone(true); o.scale.setScalar(k); o.position.set(x, 0, z); o.rotation.y = Math.random() * 6.28;
+  o.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+  scene.add(o); return true;
+}
 // a wall collider is tiled with the 3m wall piece, stretched to fit exactly, with varied heights
 function placeWall(scene, cx, cz, hw, hd) {
   const src = pieces.get('wall'); if (!src) return false;
@@ -561,12 +573,14 @@ function buildRuin(scene, x, z, r, m) {
   for (let i = 0; i < 4; i++) add(g, new THREE.BoxGeometry(0.4, 0.3, 0.6), m.brick, Math.cos(i * 1.6) * (r + 0.4), 0.15, Math.sin(i * 1.6) * (r + 0.4));
 }
 function buildTree(scene, x, z, m) {
+  if (MAP_ID === 'ayutthaya' && placeTree(scene, x, z, 0.72 + Math.random() * 0.2)) return;
   const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g);
   const h = 3 + Math.random() * 2;
   add(g, new THREE.CylinderGeometry(0.18, 0.3, h, 6), m.bark, 0, h / 2, 0);
   for (let i = 0; i < 3; i++) add(g, new THREE.IcosahedronGeometry(1.3 - i * 0.25, 0), i % 2 ? m.leaf2 : m.leaf, (Math.random() - 0.5) * 0.6, h + i * 0.8, (Math.random() - 0.5) * 0.6);
 }
 function buildBanyan(scene, x, z, m) {
+  if (MAP_ID === 'ayutthaya' && placeTree(scene, x, z, 1.35)) return;
   const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g);
   add(g, new THREE.CylinderGeometry(0.9, 1.5, 5, 8), m.bark, 0, 2.5, 0);
   for (let i = 0; i < 10; i++) {
