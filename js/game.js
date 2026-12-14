@@ -4,12 +4,12 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { makeDog as makeProceduralDog, makeGhost } from './models.js?v=1797247466';
-import { buildWorld, buildChest, resolve, los, setMap, MAPS, BOUNDS, BOXES, CIRCLES, runeTexture, findPath } from './world.js?v=1797247466';
-import { createSim, CFG, ROLES, ITEMS, ITEM_DESC, CHATS, GHOST_INFO, GHOSTS, ctxTargetFor, speedOf, dist, angLerp } from './sim.js?v=1797247466';
-import { myId, createRoom, joinRoom, findOpenRoom, room as openRoom } from './net.js?v=1797247466';
+import { makeDog as makeProceduralDog, makeGhost } from './models.js?v=1797248070';
+import { buildWorld, buildChest, resolve, los, setMap, MAPS, BOUNDS, BOXES, CIRCLES, runeTexture, findPath } from './world.js?v=1797248070';
+import { createSim, CFG, ROLES, ITEMS, ITEM_DESC, CHATS, GHOST_CHATS, GHOST_INFO, GHOSTS, ctxTargetFor, speedOf, dist, angLerp } from './sim.js?v=1797248070';
+import { myId, createRoom, joinRoom, findOpenRoom, room as openRoom } from './net.js?v=1797248070';
 
-import { preloadDogs, makeAnimatedDog, dogAssetStatus, ANIMATED } from './animated-dog.js?v=1797247466';
+import { preloadDogs, makeAnimatedDog, dogAssetStatus, ANIMATED } from './animated-dog.js?v=1797248070';
 
 // load the 3D dog in the background: the menu works at once, and a match uses it once it has arrived
 preloadDogs().then(() => { if (PK.r && PK.model && PK.idx < 6) pkSetModel(PK.idx); });
@@ -18,7 +18,7 @@ function makeDogForRole(role) {
   return makeAnimatedDog(r.id) || makeProceduralDog(r.look);
 }
 window.__dogAssetStatus = dogAssetStatus;
-import { makeAnimatedGhost, ghostsReady, ghostAssetReady, ANIMATED_GHOSTS } from './animated-ghost.js?v=1797247466';
+import { makeAnimatedGhost, ghostsReady, ghostAssetReady, ANIMATED_GHOSTS } from './animated-ghost.js?v=1797248070';
 const makeGhostFor = (type) => makeAnimatedGhost(type) || makeGhost(type);
 ghostsReady.then(() => { if (PK.r && PK.model && PK.idx >= 6 && ghostAssetReady(PK.idx - 6)) pkSetModel(PK.idx); });
 
@@ -400,7 +400,7 @@ function handleEvent(e) {
     case 'ring': ring(e.x, e.z, e.c, e.s, e.d, e.y); break;
     case 'burst': burst(e.x, e.z, e.c, e.n, e.y, e.sp); break;
     case 'sfx': { const v = near(e.x, e.z); if (v > 0.05 && SFX[e.n]) { if (['big', 'gong'].includes(e.n)) SFX[e.n](); else SFX[e.n](Math.max(0.1, v * 0.4)); } break; }
-    case 'feed': if (e.to == null || e.to === mi) feed(fmt(e.t)); break;
+    case 'feed': if (e.to == null || e.to === mi || (e.to === 'dogs' && !amGhost())) feed(fmt(e.t)); break;
     case 'banner': banner(e.t, e.d); break;
     case 'ping': if (!amGhost()) { addPing(e.x, e.z, e.t); const who = nameOf(e.d); if (e.t === 'mark') feed(`${who} ปักหมุด`); SFX.click(); } break;
     case 'hurt': {
@@ -456,7 +456,7 @@ function configureButtons() {
 }
 function buildChatMenu() {
   const m = $('chatMenu'); m.innerHTML = ''; m.style.display = 'none';
-  CHATS.forEach((msg, i) => {
+  (amGhost() ? GHOST_CHATS : CHATS).forEach((msg, i) => {
     const b = document.createElement('button'); b.textContent = msg;
     b.addEventListener('pointerdown', (e) => { e.stopPropagation(); m.style.display = 'none'; input.chat = { n: input.chat.n + 1, m: i }; });
     m.appendChild(b);

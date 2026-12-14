@@ -1,5 +1,5 @@
 // Authoritative match simulation (runs on the host / solo device). No rendering here.
-import { setMap, MAPS, resolve, los, findPath, SEAL_SPOTS, CHEST_SPOTS, SPAWNS, HIDES, inHide, BOUNDS } from './world.js?v=1797247466';
+import { setMap, MAPS, resolve, los, findPath, SEAL_SPOTS, CHEST_SPOTS, SPAWNS, HIDES, inHide, BOUNDS } from './world.js?v=1797248070';
 
 export const CFG = {
   MATCH: 600, PREP: 5, SEAL: 45, CHEST: 3, REVIVE: 5, SELF_REV: 3, DOWN_WAIT: 30,
@@ -37,6 +37,8 @@ export const ITEMS = { yan: 'ยันต์', water: 'น้ำมนต์', b
 export const ITEM_DESC = { yan: 'หยุดผี 3 วิ', water: 'ฟื้นพลัง 1 ขีด', bell: 'เผยตำแหน่งผี 5 วิ', charm: 'กันโจมตี 1 ครั้ง (10 วิ)' };
 const ITEM_KEYS = Object.keys(ITEMS);
 export const CHATS = ['มาช่วยหน่อย!', 'ผีอยู่ตรงนี้!', 'กำลังฟื้นพลังอาคม', 'มารวมตัวกัน', 'ถอยก่อน!', 'ขอบคุณ!'];
+// the ghost's quick lines: eerie taunts every dog sees (they never give away where the ghost is)
+export const GHOST_CHATS = ['ข้าเห็นเจ้าแล้ว…', 'หนีไปไหนก็ไม่พ้น', 'วัดนี้เป็นของข้า', 'มาเล่นกับข้าสิ…', 'ฮิ ฮิ ฮิ…', 'อีกตัวเดียว…'];
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = (a) => a[(Math.random() * a.length) | 0];
@@ -127,7 +129,7 @@ export function createSim({ seats, diff = 1, auto = false, tutorial = false, map
   const alive = (d) => d.state === 'alive';
   const nm = (d) => `@${d.idx}`;
 
-  function botChat(d, msg) { if (d.ai.chatT > 0) return; d.ai.chatT = 6; feed(`${nm(d)}: ${msg}`); }
+  function botChat(d, msg) { if (d.ai.chatT > 0) return; d.ai.chatT = 6; feed(`${nm(d)}: ${msg}`, 'dogs'); }
   function reveal(sec) { S.revealT = Math.max(S.revealT, sec); }
   function stunGhost(dur) {
     const g = S.ghost; if (g.dead || g.antiT > 0) return false;
@@ -302,14 +304,16 @@ export function createSim({ seats, diff = 1, auto = false, tutorial = false, map
   }
   function handleChat(e, inp, isDog) {
     if (!inp?.chat || !inp.chat.n) return;
-    if (!e.prevChat) e.prevChat = inp.chat.n;
+    if (e.prevChat == null) e.prevChat = 0; // (was: first message after joining got swallowed)
     if (inp.chat.n <= e.prevChat) return; e.prevChat = inp.chat.n;
-    const msg = CHATS[inp.chat.m] || ''; if (!msg || !isDog) return;
-    feed(`${nm(e)}: ${msg}${msg === 'กำลังฟื้นพลังอาคม' && e.chan?.kind === 'seal' ? ` (${e.chan.obj.zone})` : ''}`);
+    if (!isDog) { const t = GHOST_CHATS[inp.chat.m]; if (t) feed(`👻 ${GHOSTS[S.ghost.type]?.name || 'ผี'}: ${t}`); return; }
+    const msg = CHATS[inp.chat.m] || ''; if (!msg) return;
+    // dog chat stays inside the dog team
+    feed(`${nm(e)}: ${msg}${msg === 'กำลังฟื้นพลังอาคม' && e.chan?.kind === 'seal' ? ` (${e.chan.obj.zone})` : ''}`, 'dogs');
     if (msg === 'มาช่วยหน่อย!' || msg === 'ผีอยู่ตรงนี้!' || msg === 'มารวมตัวกัน') emit('ping', { x: +e.x.toFixed(1), z: +e.z.toFixed(1), d: e.idx, t: msg === 'ผีอยู่ตรงนี้!' ? 'ghost' : 'help' });
     if (msg === 'มาช่วยหน่อย!' || msg === 'มารวมตัวกัน') {
       const bots = S.dogs.filter((b) => b.ctl === 'bot' && alive(b)).sort((a, b) => dist(a, e) - dist(b, e));
-      bots.slice(0, msg === 'มารวมตัวกัน' ? 4 : 1).forEach((b) => { b.ai.followT = 10; b.ai.followId = e.idx; feed(`${nm(b)}: กำลังไป!`); });
+      bots.slice(0, msg === 'มารวมตัวกัน' ? 4 : 1).forEach((b) => { b.ai.followT = 10; b.ai.followId = e.idx; feed(`${nm(b)}: กำลังไป!`, 'dogs'); });
     }
   }
   function updateHumanDog(d, dt) {
