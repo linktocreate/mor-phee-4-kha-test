@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // 3D map pieces (assets/map/map_<id>.glb). Loaded in the background at startup; a piece that is not
 // loaded yet when a match starts simply uses the procedural version below.
-export const MAP_PIECES = ['chedi', 'ubosot', 'wall', 'buddha', 'tree', 'bush', 'sala'];
+export const MAP_PIECES = ['chedi', 'ubosot', 'wall', 'buddha', 'tree', 'bush', 'sala', 'shrine'];
 const pieces = new Map();
 const gl = new GLTFLoader();
 export const piecesReady = Promise.allSettled(MAP_PIECES.map(async (id) => {
@@ -678,10 +678,14 @@ function buildPond(scene, x, z, r, m) {
 }
 function buildLantern(scene, x, z, lit, stone, world, hi) {
   const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g);
-  add(g, new THREE.CylinderGeometry(0.35, 0.45, 0.3, 6), stone, 0, 0.15, 0);
-  add(g, new THREE.CylinderGeometry(0.12, 0.16, 1.0, 6), stone, 0, 0.8, 0);
-  add(g, new THREE.BoxGeometry(0.55, 0.45, 0.55), stone, 0, 1.5, 0);
-  add(g, new THREE.ConeGeometry(0.55, 0.45, 4), stone, 0, 1.95, 0).rotation.y = Math.PI / 4;
+  // on the Ayutthaya map the lit lanterns become old spirit houses (ศาลพระภูมิ) facing the middle, candle glow kept
+  if (MAP_ID === 'ayutthaya' && lit && placePiece(g, 'shrine', 0, 0, 1.3)) { g.rotation.y = Math.atan2(-x, -z); }
+  else {
+    add(g, new THREE.CylinderGeometry(0.35, 0.45, 0.3, 6), stone, 0, 0.15, 0);
+    add(g, new THREE.CylinderGeometry(0.12, 0.16, 1.0, 6), stone, 0, 0.8, 0);
+    add(g, new THREE.BoxGeometry(0.55, 0.45, 0.55), stone, 0, 1.5, 0);
+    add(g, new THREE.ConeGeometry(0.55, 0.45, 4), stone, 0, 1.95, 0).rotation.y = Math.PI / 4;
+  }
   const fl = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffb35a })); fl.position.y = 1.5; g.add(fl);
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex('flare.png'), color: 0xffa040, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false }));
   glow.scale.set(2.2, 2.2, 1); glow.position.y = 1.5; g.add(glow);
