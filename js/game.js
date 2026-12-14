@@ -4,12 +4,12 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { makeDog as makeProceduralDog, makeGhost } from './models.js?v=1797248866';
-import { buildWorld, buildChest, resolve, los, setMap, MAPS, BOUNDS, BOXES, CIRCLES, runeTexture, findPath } from './world.js?v=1797248866';
-import { createSim, CFG, ROLES, ITEMS, ITEM_DESC, CHATS, GHOST_CHATS, GHOST_INFO, GHOSTS, ctxTargetFor, speedOf, dist, angLerp } from './sim.js?v=1797248866';
-import { myId, createRoom, joinRoom, findOpenRoom, room as openRoom } from './net.js?v=1797248866';
+import { makeDog as makeProceduralDog, makeGhost } from './models.js?v=1797249505';
+import { buildWorld, buildChest, resolve, los, setMap, MAPS, BOUNDS, BOXES, CIRCLES, runeTexture, findPath } from './world.js?v=1797249505';
+import { createSim, CFG, ROLES, ITEMS, ITEM_DESC, CHATS, GHOST_CHATS, GHOST_INFO, GHOSTS, ctxTargetFor, speedOf, dist, angLerp } from './sim.js?v=1797249505';
+import { myId, createRoom, joinRoom, findOpenRoom, room as openRoom } from './net.js?v=1797249505';
 
-import { preloadDogs, makeAnimatedDog, dogAssetStatus, ANIMATED } from './animated-dog.js?v=1797248866';
+import { preloadDogs, makeAnimatedDog, dogAssetStatus, ANIMATED } from './animated-dog.js?v=1797249505';
 
 // load the 3D dog in the background: the menu works at once, and a match uses it once it has arrived
 preloadDogs().then(() => { if (PK.r && PK.model && PK.idx < 6) pkSetModel(PK.idx); });
@@ -18,7 +18,7 @@ function makeDogForRole(role) {
   return makeAnimatedDog(r.id) || makeProceduralDog(r.look);
 }
 window.__dogAssetStatus = dogAssetStatus;
-import { makeAnimatedGhost, ghostsReady, ghostAssetReady, ANIMATED_GHOSTS } from './animated-ghost.js?v=1797248866';
+import { makeAnimatedGhost, ghostsReady, ghostAssetReady, ANIMATED_GHOSTS } from './animated-ghost.js?v=1797249505';
 const makeGhostFor = (type) => makeAnimatedGhost(type) || makeGhost(type);
 ghostsReady.then(() => { if (PK.r && PK.model && PK.idx >= 6 && ghostAssetReady(PK.idx - 6)) pkSetModel(PK.idx); });
 
@@ -726,7 +726,7 @@ function step(dt) {
     if (R.prevPhase === 'prep' && s.phase !== 'fight') { SFX.sting(0.35); SFX.boom(0.4); }
     if (s.phase === 'fight') {
       for (const x of R.seals) x.setOpen();
-      s.dogs.forEach((d, i) => { if (d.state !== 'out') { R.dogs[i].model.setTint(0.22); burst(d.x, d.z, 0xffd27a, 30, 0.8, 3); } });
+      s.dogs.forEach((d, i) => { if (d.state !== 'out') { R.dogs[i].model.setTint(R.dogs[i].model.root.userData.characterAsset ? 0.22 : 0.07); burst(d.x, d.z, 0xffd27a, 30, 0.8, 3); } });
       if (!amGhost()) feed('อาคมเข้าสู่ตัวหมาวัด! ปุ่ม "ไล่ผี" กลายเป็น "กัด!" แล้ว');
       SFX.boom(0.6); SFX.gong();
     }
