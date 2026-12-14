@@ -84,8 +84,22 @@ export function makeAnimatedDog(id) {
       }
     }
     mixer.update(dt); if(shot) remaining-=dt; lastMode=mode;
+    if(aura?.visible) { auraT+=dt; aura.material.opacity=0.55+Math.sin(auraT*3)*0.2; }
   }
-  function setTint(v) { for(const m of materials) if(m.emissive) m.emissive.setRGB(v,v*0.7,v*0.15); }
+  // "blessed" look in the fight phase: a soft gold glow around the dog instead of painting its coat yellow
+  let aura=null, auraT=0;
+  function setTint(v) {
+    for(const m of materials) if(m.emissive) m.emissive.setRGB(v*0.12,v*0.09,v*0.02);
+    if(v>0 && !aura) {
+      const c=document.createElement('canvas'); c.width=c.height=64; const g=c.getContext('2d'); const gr=g.createRadialGradient(32,32,2,32,32,32);
+      gr.addColorStop(0,'rgba(255,170,40,0.8)'); gr.addColorStop(0.45,'rgba(230,140,20,0.3)'); gr.addColorStop(1,'rgba(200,120,20,0)'); g.fillStyle=gr; g.fillRect(0,0,64,64);
+      const t=new THREE.CanvasTexture(c); textures.set(t,t);
+      // a glow pool on the ground under the dog, so the coat keeps its real colours
+      aura=new THREE.Mesh(new THREE.PlaneGeometry(2.2,2.2),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0.6}));
+      aura.rotation.x=-Math.PI/2; aura.position.y=0.04; root.add(aura); materials.push(aura.material);
+    }
+    if(aura) aura.visible=v>0;
+  }
   function dispose() {
     if(disposed) return; disposed=true; mixer.stopAllAction(); mixer.uncacheRoot(visual);
     visual.traverse(o=>{if(o.isMesh){o.geometry.dispose(); o.skeleton?.dispose();}});
