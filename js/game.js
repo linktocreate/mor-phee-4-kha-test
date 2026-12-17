@@ -4,12 +4,12 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { makeDog as makeProceduralDog, makeGhost } from './models.js?v=1797517410';
-import { buildWorld, buildChest, resolve, los, setMap, MAPS, BOUNDS, BOXES, CIRCLES, runeTexture, findPath } from './world.js?v=1797517410';
-import { createSim, CFG, ROLES, ITEMS, ITEM_DESC, CHATS, GHOST_CHATS, GHOST_INFO, GHOSTS, ctxTargetFor, speedOf, dist, angLerp } from './sim.js?v=1797517410';
-import { myId, createRoom, joinRoom, findOpenRoom, room as openRoom } from './net.js?v=1797517410';
+import { makeDog as makeProceduralDog, makeGhost } from './models.js?v=1797517554';
+import { buildWorld, buildChest, resolve, los, setMap, MAPS, BOUNDS, BOXES, CIRCLES, runeTexture, findPath } from './world.js?v=1797517554';
+import { createSim, CFG, ROLES, ITEMS, ITEM_DESC, CHATS, GHOST_CHATS, GHOST_INFO, GHOSTS, ctxTargetFor, speedOf, dist, angLerp } from './sim.js?v=1797517554';
+import { myId, createRoom, joinRoom, findOpenRoom, room as openRoom } from './net.js?v=1797517554';
 
-import { preloadDogs, makeAnimatedDog, dogAssetStatus, ANIMATED } from './animated-dog.js?v=1797517410';
+import { preloadDogs, makeAnimatedDog, dogAssetStatus, ANIMATED } from './animated-dog.js?v=1797517554';
 
 // load the 3D dog in the background: the menu works at once, and a match uses it once it has arrived
 preloadDogs().then(() => { if (PK.r && PK.model && PK.idx < 6) pkSetModel(PK.idx); });
@@ -18,7 +18,7 @@ function makeDogForRole(role) {
   return makeAnimatedDog(r.id) || makeProceduralDog(r.look);
 }
 window.__dogAssetStatus = dogAssetStatus;
-import { makeAnimatedGhost, ghostsReady, ghostAssetReady, ANIMATED_GHOSTS } from './animated-ghost.js?v=1797517410';
+import { makeAnimatedGhost, ghostsReady, ghostAssetReady, ANIMATED_GHOSTS } from './animated-ghost.js?v=1797517554';
 const makeGhostFor = (type) => makeAnimatedGhost(type) || makeGhost(type);
 ghostsReady.then(() => { if (PK.r && PK.model && PK.idx >= 6 && ghostAssetReady(PK.idx - 6)) pkSetModel(PK.idx); });
 
@@ -1403,10 +1403,19 @@ function nextTut() {
   const box = $('tut'), btns = $('tutBtns'); box.style.display = 'block'; btns.innerHTML = '';
   const mk = (txt, fn, primary) => { const b = document.createElement('button'); b.className = 'btn' + (primary ? ' primary' : ''); b.textContent = txt; b.onclick = fn; btns.append(b); };
   if (!st) {
-    box.classList.remove('mini'); $('tutD').style.display = 'none';
-    $('tutK').textContent = 'ฝึกครบแล้ว'; $('tutT').textContent = 'เก่งมาก! คุณรู้วิธีเดิน เปิดกล่อง ฟื้นพลังอาคม เห่า หลบ ใช้ไอเทม ใช้สกิล ช่วยเพื่อน และปราบผีแล้ว';
-    mk('เล่นกับ Bot', () => { endTut(); buildCards(); show('select'); }, true); mk('คู่มือ', () => { endTut(); manual('chars'); show('howto'); }); mk('เมนู', () => { endTut(); show('menu'); });
-    SFX.big(); R.arrow.visible = false; clearTutHints(); return;
+    // finished: hide the line, let the ghost's vanish play, then a clear victory popup in the middle
+    box.style.display = 'none'; R.arrow.visible = false; clearTutHints();
+    setTimeout(() => {
+      if (!TUT.on) return;
+      $('banner').classList.remove('on'); bannerT = 0;
+      box.classList.remove('mini'); box.classList.add('win'); $('tutD').style.display = 'none'; box.style.display = 'block';
+      $('tutK').textContent = 'ฝึกครบ 12 ขั้น'; $('tutT').innerHTML = '<b>คุณชนะแล้ว! ปราบผีสำเร็จ</b><br>คุณเดิน วิ่ง เปิดกล่อง ฟื้นพลังอาคม เห่า หลบ ใช้ไอเทม ใช้สกิล ช่วยเพื่อน และกัดผีได้แล้ว';
+      mk('ฝึกอีกครั้ง', () => { box.classList.remove('win'); endTut(); startTutorial(); });
+      mk('เล่นกับ Bot', () => { box.classList.remove('win'); endTut(); buildCards(); show('select'); }, true);
+      mk('กลับเมนูหลัก', () => { box.classList.remove('win'); endTut(); show('menu'); });
+      SFX.big();
+    }, 1600);
+    return;
   }
   box.classList.add('mini'); $('tutD').style.display = 'none'; $('tutD').textContent = st.t;
   $('tutK').textContent = `${TUT.i + 1}/${TUT.steps.length}`; $('tutT').textContent = TUT_SHORT[TUT.i] || st.t;
@@ -1460,7 +1469,7 @@ function tutGesture(st) {
   } else { el.style.left = ''; el.style.top = ''; }
 }
 function clearTutHints() { const ge = $('gest'); if (ge) { ge.className = ''; ge.dataset.m = ''; ge.style.left = ''; ge.style.top = ''; } if (R?.chev) R.chev.forEach((m) => { m.visible = false; }); if (R) R.chevPath = null; }
-function endTut() { clearTutHints();
+function endTut() { clearTutHints(); $('tut').classList.remove('win'); $('banner').classList.remove('on'); bannerT = 0;
   TUT.on = false; $('tut').style.display = 'none'; document.querySelectorAll('.hl').forEach((e) => e.classList.remove('hl')); SIM = null; teardown(); }
 $('bTut').onclick = () => { audioInit(); fullscreen(); startTutorial(); };
 $('bMusic').onclick = () => { audioInit(); setMusic(!MUS.on); };

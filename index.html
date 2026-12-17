@@ -6,7 +6,7 @@
 <title>หมอผีสี่ขา – Prototype</title>
 <script>
 // auto-update: if a newer build is online than the page the phone has cached, reload once onto a fresh url
-window.BUILD = '1797517410';
+window.BUILD = '1797517554';
 if (window.BUILD !== 'dev') fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then((r) => r.json()).then((j) => {
   if (j.v && j.v !== window.BUILD && !location.search.includes('v=' + j.v)) location.replace(location.pathname + '?v=' + j.v);
 }).catch(() => {});
@@ -44,7 +44,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <canvas id="c" aria-label="ฉากเกม"></canvas>
 
 <style>
-#menu{background:#120b22 url(cover.jpg?v=1797517410) no-repeat;background-size:cover;background-position:center top;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:4vh max(5vw,var(--sa-l)) 5vh}
+#menu{background:#120b22 url(cover.jpg?v=1797517554) no-repeat;background-size:cover;background-position:center top;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:4vh max(5vw,var(--sa-l)) 5vh}
 #menu::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(18,11,34,0) 78%,rgba(18,11,34,.75) 100%)}
 /* cover art stays visible: the story line is dropped, buttons sit in one slim row at the very bottom, settings tucked top-left */
 #menu{background-position:center 22%!important;padding:0 max(3vw,var(--sa-l)) max(2.2vh,8px)!important;align-items:center!important}
@@ -139,7 +139,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   <div class="row" style="justify-content:space-between">
     <div class="row small">ความยาก:
       <span class="seg" id="dSeg"><button data-d="0">ง่าย</button> <button data-d="1" class="sel">ปกติ</button> <button data-d="2">ยาก</button></span>
-      &nbsp;แผนที่: <span class="seg mapSeg" id="mapSeg"><button data-m="ayutthaya"><img src="assets/map_ayutthaya.jpg?v=1797517410" alt="">วัดร้าง (อยุธยา)</button> <button data-m="lanna"><img src="assets/map_lanna.jpg?v=1797517410" alt="">วัดป่า (ล้านนา)</button> <button data-m="random" class="sel"><img src="assets/map_random.jpg?v=1797517410" alt=""><span class="q">?</span>สุ่ม</button></span>
+      &nbsp;แผนที่: <span class="seg mapSeg" id="mapSeg"><button data-m="ayutthaya"><img src="assets/map_ayutthaya.jpg?v=1797517554" alt="">วัดร้าง (อยุธยา)</button> <button data-m="lanna"><img src="assets/map_lanna.jpg?v=1797517554" alt="">วัดป่า (ล้านนา)</button> <button data-m="random" class="sel"><img src="assets/map_random.jpg?v=1797517554" alt=""><span class="q">?</span>สุ่ม</button></span>
     </div>
     <div class="row"><button class="btn" id="bSelBack">กลับ</button><button class="btn primary" id="bStart">เริ่มเกม</button></div>
   </div>
@@ -286,6 +286,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 #tut.mini p#tutT{margin:0;font-size:14px;flex:1;min-width:0}
 #tut.mini .row{flex-wrap:nowrap;gap:4px}
 #tut.mini .btn{min-height:28px;padding:2px 10px;font-size:12px}
+#tut.win{left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,80vw);padding:20px 22px;text-align:center;z-index:30;box-shadow:0 0 0 4px rgba(224,180,90,.35),0 0 60px rgba(224,180,90,.35)}
+#tut.win .k{font-size:13px}
+#tut.win p#tutT{font-size:15px;line-height:1.45;margin:6px 0 14px}
+#tut.win p#tutT b{display:block;font-size:24px;color:var(--gold);margin-bottom:6px}
+#tut.win .row{justify-content:center;flex-wrap:wrap}
+#tut.win .btn{min-height:40px;font-size:15px;padding:6px 16px}
 #tut #tutD{display:none;flex-basis:100%;margin:2px 4px 4px;font-size:13px;line-height:1.35;color:#d8cfe8}
 #tut.mini:has(#tutD[style*="block"]){border-radius:16px}
 .hl{box-shadow:0 0 0 4px #ffd27a,0 0 22px 6px rgba(255,210,122,.8)!important;animation:hlp 1s infinite}
@@ -373,6 +379,6 @@ button{font:inherit;color:inherit;cursor:pointer}
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
 </script>
-<script type="module" src="js/game.js?v=1797517410"></script>
+<script type="module" src="js/game.js?v=1797517554"></script>
 </body>
 </html>
