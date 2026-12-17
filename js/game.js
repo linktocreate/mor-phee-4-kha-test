@@ -4,12 +4,12 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { makeDog as makeProceduralDog, makeGhost } from './models.js?v=1797516903';
-import { buildWorld, buildChest, resolve, los, setMap, MAPS, BOUNDS, BOXES, CIRCLES, runeTexture, findPath } from './world.js?v=1797516903';
-import { createSim, CFG, ROLES, ITEMS, ITEM_DESC, CHATS, GHOST_CHATS, GHOST_INFO, GHOSTS, ctxTargetFor, speedOf, dist, angLerp } from './sim.js?v=1797516903';
-import { myId, createRoom, joinRoom, findOpenRoom, room as openRoom } from './net.js?v=1797516903';
+import { makeDog as makeProceduralDog, makeGhost } from './models.js?v=1797516967';
+import { buildWorld, buildChest, resolve, los, setMap, MAPS, BOUNDS, BOXES, CIRCLES, runeTexture, findPath } from './world.js?v=1797516967';
+import { createSim, CFG, ROLES, ITEMS, ITEM_DESC, CHATS, GHOST_CHATS, GHOST_INFO, GHOSTS, ctxTargetFor, speedOf, dist, angLerp } from './sim.js?v=1797516967';
+import { myId, createRoom, joinRoom, findOpenRoom, room as openRoom } from './net.js?v=1797516967';
 
-import { preloadDogs, makeAnimatedDog, dogAssetStatus, ANIMATED } from './animated-dog.js?v=1797516903';
+import { preloadDogs, makeAnimatedDog, dogAssetStatus, ANIMATED } from './animated-dog.js?v=1797516967';
 
 // load the 3D dog in the background: the menu works at once, and a match uses it once it has arrived
 preloadDogs().then(() => { if (PK.r && PK.model && PK.idx < 6) pkSetModel(PK.idx); });
@@ -18,7 +18,7 @@ function makeDogForRole(role) {
   return makeAnimatedDog(r.id) || makeProceduralDog(r.look);
 }
 window.__dogAssetStatus = dogAssetStatus;
-import { makeAnimatedGhost, ghostsReady, ghostAssetReady, ANIMATED_GHOSTS } from './animated-ghost.js?v=1797516903';
+import { makeAnimatedGhost, ghostsReady, ghostAssetReady, ANIMATED_GHOSTS } from './animated-ghost.js?v=1797516967';
 const makeGhostFor = (type) => makeAnimatedGhost(type) || makeGhost(type);
 ghostsReady.then(() => { if (PK.r && PK.model && PK.idx >= 6 && ghostAssetReady(PK.idx - 6)) pkSetModel(PK.idx); });
 
@@ -986,6 +986,22 @@ function pkThumbs() {
   }
   return PK.thumbs;
 }
+// full-body pictures for the manual (2:1, whole character in frame), rendered once
+function pkFullThumbs() {
+  if (PK.full) return PK.full;
+  pkInit(); PK.full = [];
+  PK.r.setSize(320, 160, false); PK.cam.aspect = 2; PK.cam.updateProjectionMatrix();
+  for (let i = 0; i < 10; i++) {
+    pkSetModel(i); PK.holder.rotation.y = -0.6;
+    for (let k = 0; k < 40; k++) PK.model.update(1 / 60, i >= 6 ? { speed: 0, shield: false } : { speed: 0, mode: 'move' });
+    const box = new THREE.Box3().setFromObject(PK.model.root); const h = Math.max(0.5, box.max.y - Math.max(0, box.min.y));
+    const cy = h * 0.5, dist = h * 1.55 + 0.6;
+    PK.cam.position.set(dist * 0.25, cy + h * 0.12, dist); PK.cam.lookAt(0, cy, 0);
+    PK.r.render(PK.scene, PK.cam); PK.full.push(PK.canvas.toDataURL('image/png'));
+  }
+  PK.r.setSize(160, 110, false);
+  return PK.full;
+}
 function pkLoop() {
   cancelAnimationFrame(PK.raf);
   let lastT = performance.now();
@@ -1320,7 +1336,7 @@ function manual(tab) {
     card('ปุ่มกลางจอ (กดค้าง)', ['ฟื้นพลังอาคม · เปิดกล่อง (3 วิ) · ช่วยเพื่อนที่ล้ม (5 วิ)', 'ปล่อยนิ้วหรือเดิน = หยุด ความคืบหน้าจุดอาคมไม่หาย']);
     card('สกิล · ไอเทม · แชท', ['สกิล: แตกต่างตามสายพันธุ์ (ดูแท็บตัวละคร)', 'ไอเทม: ถือได้ 1 ชิ้น ใช้ครั้งเดียว', 'แชท: ข้อความด่วนถึงทีม "มาช่วยหน่อย!" เรียก Bot มาหาได้']);
   } else if (tab === 'chars') {
-    const th = pkThumbs();
+    const th = pkFullThumbs();
     ROLES.forEach((r, ri) => card(`${r.nick} · ${r.name} · ${r.breed}`, [`ติดตัว: ${r.passive}`, `สกิล "${r.skill}": ${r.active} (คูลดาวน์ ${r.cd} วิ)`, ROLE_TIPS[r.id]],
       [`พลังชีวิต ${r.hp}`, `ความเร็ว ${r.id === 'runner' ? '115%' : '100%'}`, r.id === 'mystic' ? 'ฟื้นพลังอาคม 125%' : 'ฟื้นพลังอาคม 100%'], charImg(ri, th)));
     GHOSTS.forEach((G, gi) => card(`${G.name} (ฝ่ายผี)`, ['โจมตี: ชูมือแล้วตีทุกตัวด้านหน้า (มีพัดแดงเตือน)', `${G.s1}: ${G.s1d} (คูลดาวน์ ${G.c1} วิ)`, `${G.s2}: ${G.s2d} (คูลดาวน์ ${G.c2} วิ)`, `จุดอ่อน: ${G.weak}`, G.tip],
