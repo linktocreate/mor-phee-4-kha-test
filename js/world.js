@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // 3D map pieces (assets/map/map_<id>.glb). Loaded in the background at startup; a piece that is not
 // loaded yet when a match starts simply uses the procedural version below.
-export const MAP_PIECES = ['chedi', 'ubosot', 'wall', 'buddha', 'tree', 'bush', 'sala', 'shrine', 'altar'];
+export const MAP_PIECES = ['chedi', 'ubosot', 'wall', 'tree', 'bush', 'sala', 'shrine', 'altar']; // headless Buddha taken out on request
 const pieces = new Map();
 const gl = new GLTFLoader();
 export const piecesReady = Promise.allSettled(MAP_PIECES.map(async (id) => {
