@@ -4,12 +4,12 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { makeDog as makeProceduralDog, makeGhost } from './models.js?v=1797516967';
-import { buildWorld, buildChest, resolve, los, setMap, MAPS, BOUNDS, BOXES, CIRCLES, runeTexture, findPath } from './world.js?v=1797516967';
-import { createSim, CFG, ROLES, ITEMS, ITEM_DESC, CHATS, GHOST_CHATS, GHOST_INFO, GHOSTS, ctxTargetFor, speedOf, dist, angLerp } from './sim.js?v=1797516967';
-import { myId, createRoom, joinRoom, findOpenRoom, room as openRoom } from './net.js?v=1797516967';
+import { makeDog as makeProceduralDog, makeGhost } from './models.js?v=1797517410';
+import { buildWorld, buildChest, resolve, los, setMap, MAPS, BOUNDS, BOXES, CIRCLES, runeTexture, findPath } from './world.js?v=1797517410';
+import { createSim, CFG, ROLES, ITEMS, ITEM_DESC, CHATS, GHOST_CHATS, GHOST_INFO, GHOSTS, ctxTargetFor, speedOf, dist, angLerp } from './sim.js?v=1797517410';
+import { myId, createRoom, joinRoom, findOpenRoom, room as openRoom } from './net.js?v=1797517410';
 
-import { preloadDogs, makeAnimatedDog, dogAssetStatus, ANIMATED } from './animated-dog.js?v=1797516967';
+import { preloadDogs, makeAnimatedDog, dogAssetStatus, ANIMATED } from './animated-dog.js?v=1797517410';
 
 // load the 3D dog in the background: the menu works at once, and a match uses it once it has arrived
 preloadDogs().then(() => { if (PK.r && PK.model && PK.idx < 6) pkSetModel(PK.idx); });
@@ -18,7 +18,7 @@ function makeDogForRole(role) {
   return makeAnimatedDog(r.id) || makeProceduralDog(r.look);
 }
 window.__dogAssetStatus = dogAssetStatus;
-import { makeAnimatedGhost, ghostsReady, ghostAssetReady, ANIMATED_GHOSTS } from './animated-ghost.js?v=1797516967';
+import { makeAnimatedGhost, ghostsReady, ghostAssetReady, ANIMATED_GHOSTS } from './animated-ghost.js?v=1797517410';
 const makeGhostFor = (type) => makeAnimatedGhost(type) || makeGhost(type);
 ghostsReady.then(() => { if (PK.r && PK.model && PK.idx >= 6 && ghostAssetReady(PK.idx - 6)) pkSetModel(PK.idx); });
 
@@ -1384,6 +1384,8 @@ function buildTutSteps() {
       tick: (dt) => { tutChase(dt, 1.6, 1.6); tutSwing(dt, 3.5, 1.0); const d = p(); if (d.hp <= 1) d.hp = d.maxHp; }, done: () => SIM.ghost.dead },
   ];
 }
+// one short line per step; the full explanation sits behind the "?" button
+const TUT_SHORT = ['ลากวงกลมซ้ายเพื่อเดิน ตามลูกศรทอง', 'ลากให้สุดขอบวงกลมเพื่อวิ่ง', 'ปัดครึ่งจอขวาเพื่อหมุนกล้อง', 'ไปที่กล่องเรืองแสง แล้วกดค้าง “เปิดกล่อง”', 'ไปที่ลำแสงม่วง แล้วกดค้าง “ฟื้นพลังอาคม”', 'ผีมาแล้ว! กด “ไล่ผี”', 'กด “เห่า” ให้ผีชะงัก', 'พัดแดงใต้ผี = กด “หลบ”', 'กด “ไอเทม” ใช้น้ำมนต์ฟื้นพลัง', 'กด “สกิล” ใช้ยันต์หยุดผี', 'ไปหาเพื่อนที่ล้ม แล้วกดค้าง “ช่วย”', 'ปุ่มกลายเป็น “กัด!” แล้ว เข้าไปกัดผี'];
 function startTutorial() {
   SES.mode = 'solo'; initRenderer();
   SIM = createSim({ seats: [{ id: ME, name: 'คุณ', side: 'dog', role: 5, ctl: 'local' }], diff: 0, tutorial: true }); V = null; net.lastEv = 0;
@@ -1401,12 +1403,15 @@ function nextTut() {
   const box = $('tut'), btns = $('tutBtns'); box.style.display = 'block'; btns.innerHTML = '';
   const mk = (txt, fn, primary) => { const b = document.createElement('button'); b.className = 'btn' + (primary ? ' primary' : ''); b.textContent = txt; b.onclick = fn; btns.append(b); };
   if (!st) {
+    box.classList.remove('mini'); $('tutD').style.display = 'none';
     $('tutK').textContent = 'ฝึกครบแล้ว'; $('tutT').textContent = 'เก่งมาก! คุณรู้วิธีเดิน เปิดกล่อง ฟื้นพลังอาคม เห่า หลบ ใช้ไอเทม ใช้สกิล ช่วยเพื่อน และปราบผีแล้ว';
     mk('เล่นกับ Bot', () => { endTut(); buildCards(); show('select'); }, true); mk('คู่มือ', () => { endTut(); manual('chars'); show('howto'); }); mk('เมนู', () => { endTut(); show('menu'); });
     SFX.big(); R.arrow.visible = false; clearTutHints(); return;
   }
-  $('tutK').textContent = `ฝึกเล่น · ขั้นที่ ${TUT.i + 1} / ${TUT.steps.length}`; $('tutT').textContent = st.t;
-  mk('ข้ามขั้นนี้', () => nextTut()); mk('ออกจากการฝึก', () => { endTut(); show('menu'); });
+  box.classList.add('mini'); $('tutD').style.display = 'none'; $('tutD').textContent = st.t;
+  $('tutK').textContent = `${TUT.i + 1}/${TUT.steps.length}`; $('tutT').textContent = TUT_SHORT[TUT.i] || st.t;
+  mk('?', () => { const d = $('tutD'); d.style.display = d.style.display === 'none' ? 'block' : 'none'; });
+  mk('ข้าม', () => nextTut()); mk('ออก', () => { endTut(); show('menu'); });
   TUT.start = { x: myDog().x, z: myDog().z }; TUT.evMark = SIM.evSeq || (SIM.ev.length ? SIM.ev[SIM.ev.length - 1].i : 0);
   st.enter?.();
   if (st.hl) $(st.hl).classList.add('hl');
