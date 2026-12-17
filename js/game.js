@@ -4,12 +4,12 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { makeDog as makeProceduralDog, makeGhost } from './models.js?v=1797517554';
-import { buildWorld, buildChest, resolve, los, setMap, MAPS, BOUNDS, BOXES, CIRCLES, runeTexture, findPath } from './world.js?v=1797517554';
-import { createSim, CFG, ROLES, ITEMS, ITEM_DESC, CHATS, GHOST_CHATS, GHOST_INFO, GHOSTS, ctxTargetFor, speedOf, dist, angLerp } from './sim.js?v=1797517554';
-import { myId, createRoom, joinRoom, findOpenRoom, room as openRoom } from './net.js?v=1797517554';
+import { makeDog as makeProceduralDog, makeGhost } from './models.js?v=1797517955';
+import { buildWorld, buildChest, resolve, los, setMap, MAPS, BOUNDS, BOXES, CIRCLES, runeTexture, findPath } from './world.js?v=1797517955';
+import { createSim, CFG, ROLES, ITEMS, ITEM_DESC, CHATS, GHOST_CHATS, GHOST_INFO, GHOSTS, ctxTargetFor, speedOf, dist, angLerp } from './sim.js?v=1797517955';
+import { myId, createRoom, joinRoom, findOpenRoom, room as openRoom } from './net.js?v=1797517955';
 
-import { preloadDogs, makeAnimatedDog, dogAssetStatus, ANIMATED } from './animated-dog.js?v=1797517554';
+import { preloadDogs, makeAnimatedDog, dogAssetStatus, ANIMATED } from './animated-dog.js?v=1797517955';
 
 // load the 3D dog in the background: the menu works at once, and a match uses it once it has arrived
 preloadDogs().then(() => { if (PK.r && PK.model && PK.idx < 6) pkSetModel(PK.idx); });
@@ -18,7 +18,7 @@ function makeDogForRole(role) {
   return makeAnimatedDog(r.id) || makeProceduralDog(r.look);
 }
 window.__dogAssetStatus = dogAssetStatus;
-import { makeAnimatedGhost, ghostsReady, ghostAssetReady, ANIMATED_GHOSTS } from './animated-ghost.js?v=1797517554';
+import { makeAnimatedGhost, ghostsReady, ghostAssetReady, ANIMATED_GHOSTS } from './animated-ghost.js?v=1797517955';
 const makeGhostFor = (type) => makeAnimatedGhost(type) || makeGhost(type);
 ghostsReady.then(() => { if (PK.r && PK.model && PK.idx >= 6 && ghostAssetReady(PK.idx - 6)) pkSetModel(PK.idx); });
 
@@ -1349,7 +1349,7 @@ function manual(tab) {
 for (const b of document.querySelectorAll('#manTabs button')) b.onclick = () => { for (const x of document.querySelectorAll('#manTabs button')) x.classList.toggle('sel', x === b); manual(b.dataset.t); };
 
 // ---------------------------------------------------------------- guided training room
-const TUT = { on: false, i: 0, t: 0, steps: [], start: null, yaw0: 0, runT: 0, atkT: 0 };
+const TUT = { on: false, i: 0, t: 0, steps: [], start: null, yaw0: 0, runT: 0, atkT: 0, wait: 0 };
 function tutGhostTo(dx, dz) { const p = myDog(), g = SIM.ghost; g.x = p.x + dx; g.z = p.z + dz; resolve(g, 0.7); }
 function tutChase(dt, stopAt = 2.6, speed = 1.6) {
   const p = myDog(), g = SIM.ghost, k = dist(p, g);
@@ -1393,7 +1393,7 @@ function startTutorial() {
   const b = SIM.dogs[1]; b.x = -34; b.z = 10;
   const g = SIM.ghost; g.x = -20; g.z = 26;
   buildMatch(SIM.setup()); enterHud();
-  TUT.on = true; TUT.i = -1; TUT.steps = buildTutSteps(); TUT.evMark = 0;
+  TUT.on = true; TUT.i = -1; TUT.steps = buildTutSteps(); TUT.evMark = 0; TUT.wait = 0;
   cam.yaw = Math.PI / 2 + 0.3;
   nextTut();
 }
@@ -1428,13 +1428,15 @@ function nextTut() {
 }
 function tutTick(dt) {
   const st = TUT.steps[TUT.i]; if (!st) return;
+  // after a step succeeds, hold the scene ~1.5 s so the player sees the result (ghost pushed back, stunned, healed…)
+  if (TUT.wait > 0) { TUT.wait -= dt; R.arrow.visible = false; if (SIM.ghost.windT <= 0) SIM.ghost.sp = 0; if (TUT.wait <= 0) nextTut(); return; }
   st.tick?.(dt);
   const tg = st.tgt?.();
   R.arrow.visible = !!tg && !(tg.open);
   if (tg) { R.arrow.position.set(tg.x, 3.2 + Math.sin(performance.now() / 250) * 0.3, tg.z); R.arrow.rotation.y += dt * 2; }
   tutPath(dt, tg && !tg.open ? tg : null);
   tutGesture(st);
-  if (st.done(dt)) { feed('สำเร็จ!'); nextTut(); }
+  if (st.done(dt)) { feed('สำเร็จ!'); $('tutT').textContent = 'สำเร็จ! ✔'; SFX.chime?.(0.2); clearTutHints(); TUT.wait = TUT.i === TUT.steps.length - 1 ? 0.01 : 1.5; }
 }
 function tutPath(dt, tg) {
   const me = myDog(); R.chevT -= dt;
