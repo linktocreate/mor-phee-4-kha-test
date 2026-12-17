@@ -4,12 +4,12 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { makeDog as makeProceduralDog, makeGhost } from './models.js?v=1797249505';
-import { buildWorld, buildChest, resolve, los, setMap, MAPS, BOUNDS, BOXES, CIRCLES, runeTexture, findPath } from './world.js?v=1797249505';
-import { createSim, CFG, ROLES, ITEMS, ITEM_DESC, CHATS, GHOST_CHATS, GHOST_INFO, GHOSTS, ctxTargetFor, speedOf, dist, angLerp } from './sim.js?v=1797249505';
-import { myId, createRoom, joinRoom, findOpenRoom, room as openRoom } from './net.js?v=1797249505';
+import { makeDog as makeProceduralDog, makeGhost } from './models.js?v=1797516759';
+import { buildWorld, buildChest, resolve, los, setMap, MAPS, BOUNDS, BOXES, CIRCLES, runeTexture, findPath } from './world.js?v=1797516759';
+import { createSim, CFG, ROLES, ITEMS, ITEM_DESC, CHATS, GHOST_CHATS, GHOST_INFO, GHOSTS, ctxTargetFor, speedOf, dist, angLerp } from './sim.js?v=1797516759';
+import { myId, createRoom, joinRoom, findOpenRoom, room as openRoom } from './net.js?v=1797516759';
 
-import { preloadDogs, makeAnimatedDog, dogAssetStatus, ANIMATED } from './animated-dog.js?v=1797249505';
+import { preloadDogs, makeAnimatedDog, dogAssetStatus, ANIMATED } from './animated-dog.js?v=1797516759';
 
 // load the 3D dog in the background: the menu works at once, and a match uses it once it has arrived
 preloadDogs().then(() => { if (PK.r && PK.model && PK.idx < 6) pkSetModel(PK.idx); });
@@ -18,7 +18,7 @@ function makeDogForRole(role) {
   return makeAnimatedDog(r.id) || makeProceduralDog(r.look);
 }
 window.__dogAssetStatus = dogAssetStatus;
-import { makeAnimatedGhost, ghostsReady, ghostAssetReady, ANIMATED_GHOSTS } from './animated-ghost.js?v=1797249505';
+import { makeAnimatedGhost, ghostsReady, ghostAssetReady, ANIMATED_GHOSTS } from './animated-ghost.js?v=1797516759';
 const makeGhostFor = (type) => makeAnimatedGhost(type) || makeGhost(type);
 ghostsReady.then(() => { if (PK.r && PK.model && PK.idx >= 6 && ghostAssetReady(PK.idx - 6)) pkSetModel(PK.idx); });
 
@@ -1048,7 +1048,7 @@ function renderPicker(id, opts) {
     if (i === 0 || i === 6) { const g = document.createElement('div'); g.className = 'grp ' + (i ? 'ghost' : 'dog'); g.textContent = i ? 'ฝ่ายผี' : 'ฝ่ายหมา'; tabs.append(g); }
     const b = document.createElement('button'); const taken = i >= 6 ? opts.ghostTaken : opts.taken?.has(i);
     b.className = (i >= 6 ? 'ghost ' : 'dog ') + (i === sel ? 'sel ' : '') + (taken ? 'taken' : '');
-    const img = document.createElement('img'); img.src = i < 6 && ANIMATED.includes(ROLES[i]?.id) ? `assets/characters/dog_${ROLES[i].id}_portrait.jpg?v=${window.BUILD}` : i >= 6 && ANIMATED_GHOSTS[i - 6] ? `assets/characters/ghost_${ANIMATED_GHOSTS[i - 6]}_portrait.jpg?v=${window.BUILD}` : thumbs[i]; img.alt = '';
+    const img = document.createElement('img'); img.src = charImg(i, thumbs); img.alt = '';
     b.append(img, Object.assign(document.createElement('span'), { textContent: i >= 6 ? GHOSTS[i - 6].name : ROLES[i].nick }));
     if (taken) b.append(Object.assign(document.createElement('small'), { textContent: 'มีคนเลือกแล้ว' }));
     b.onclick = () => { if (taken) { pkSetModel(i); pkDetails(pd, i); return; } SFX.click(); opts.onPick(i); };
@@ -1279,6 +1279,12 @@ const HUD_SVG = `<svg viewBox="0 0 480 220" role="img" aria-label="ผังห�
 <circle cx="440" cy="136" r="19" fill="#2b1a4a" stroke="#e0b45a"/><text x="440" y="140" fill="#f3ece0" text-anchor="middle">สกิล</text>
 <circle cx="344" cy="190" r="18" fill="#2b1a4a" stroke="#e0b45a"/><text x="344" y="194" fill="#f3ece0" text-anchor="middle">ไอเทม</text>
 </svg>`;
+// picture of a character: the painted portrait for the 3D ones, else the rendered thumbnail
+function charImg(i, thumbs) {
+  if (i < 6 && ANIMATED.includes(ROLES[i]?.id)) return `assets/characters/dog_${ROLES[i].id}_portrait.jpg?v=${window.BUILD}`;
+  if (i >= 6 && ANIMATED_GHOSTS[i - 6]) return `assets/characters/ghost_${ANIMATED_GHOSTS[i - 6]}_portrait.jpg?v=${window.BUILD}`;
+  return thumbs[i];
+}
 function manual(tab) {
   const body = $('manBody'); body.innerHTML = '';
   const card = (title, lines, stats, img) => {
@@ -1316,9 +1322,9 @@ function manual(tab) {
   } else if (tab === 'chars') {
     const th = pkThumbs();
     ROLES.forEach((r, ri) => card(`${r.nick} · ${r.name} · ${r.breed}`, [`ติดตัว: ${r.passive}`, `สกิล "${r.skill}": ${r.active} (คูลดาวน์ ${r.cd} วิ)`, ROLE_TIPS[r.id]],
-      [`พลังชีวิต ${r.hp}`, `ความเร็ว ${r.id === 'runner' ? '115%' : '100%'}`, r.id === 'mystic' ? 'ฟื้นพลังอาคม 125%' : 'ฟื้นพลังอาคม 100%'], th[ri]));
+      [`พลังชีวิต ${r.hp}`, `ความเร็ว ${r.id === 'runner' ? '115%' : '100%'}`, r.id === 'mystic' ? 'ฟื้นพลังอาคม 125%' : 'ฟื้นพลังอาคม 100%'], charImg(ri, th)));
     GHOSTS.forEach((G, gi) => card(`${G.name} (ฝ่ายผี)`, ['โจมตี: ชูมือแล้วตีทุกตัวด้านหน้า (มีพัดแดงเตือน)', `${G.s1}: ${G.s1d} (คูลดาวน์ ${G.c1} วิ)`, `${G.s2}: ${G.s2d} (คูลดาวน์ ${G.c2} วิ)`, `จุดอ่อน: ${G.weak}`, G.tip],
-      [`พลัง ${G.hp}`, `ความเร็ว ${Math.round(G.spd * 100)}%`, 'ทำร้ายไม่ได้จนอาคมครบ'], th[6 + gi]));
+      [`พลัง ${G.hp}`, `ความเร็ว ${Math.round(G.spd * 100)}%`, 'ทำร้ายไม่ได้จนอาคมครบ'], charImg(6 + gi, th)));
   } else {
     for (const k of Object.keys(ITEMS)) card(ITEMS[k], [ITEM_DESC[k], k === 'yan' ? 'ต้องอยู่ห่างผีไม่เกิน 8 ม.' : k === 'bell' ? 'ทั้งทีมเห็นผีบนแผนที่และมีป้าย "ผี" ลอยเหนือหัว' : k === 'charm' ? 'เห็นเป็นฟองสีทองรอบตัว' : 'ใช้ได้เมื่อพลังไม่เต็ม'], null, ITEM_SVG[k]);
     card('กล่องสมบัติ', ['มี 8 กล่องต่อรอบ เรืองแสงสีทอง', 'กดค้าง 3 วิ เพื่อเปิด ถ้ามีของอยู่แล้วเลือกเก็บของเดิมหรือสลับได้'], null, ITEM_SVG.chest);
