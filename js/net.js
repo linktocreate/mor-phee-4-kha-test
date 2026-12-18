@@ -22,7 +22,7 @@ export function myId() {
 
 // ---- minimal path store API: set, update, remove, on(path, cb) -> off, onDisconnectRemove
 async function firebaseStore() {
-  const db = await import('./fb.js?v=1797587756'); // Firebase SDK 12.19 bundled locally (no extra CDN)
+  const db = await import('./fb.js?v=1797588057'); // Firebase SDK 12.19 bundled locally (no extra CDN)
   const a = db.initializeApp(firebaseConfig);
   const d = db.getDatabase(a);
   const R = (p) => db.ref(d, p);
