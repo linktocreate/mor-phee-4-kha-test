@@ -1,5 +1,5 @@
 // Authoritative match simulation (runs on the host / solo device). No rendering here.
-import { setMap, MAPS, resolve, los, findPath, SEAL_SPOTS, CHEST_SPOTS, SPAWNS, HIDES, inHide, BOUNDS } from './world.js?v=1797517955';
+import { setMap, MAPS, resolve, los, findPath, SEAL_SPOTS, CHEST_SPOTS, SPAWNS, HIDES, inHide, BOUNDS } from './world.js?v=1797564920';
 
 export const CFG = {
   MATCH: 600, PREP: 5, SEAL: 45, CHEST: 3, REVIVE: 5, SELF_REV: 3, DOWN_WAIT: 30,
@@ -219,7 +219,7 @@ export function createSim({ seats, diff = 1, auto = false, tutorial = false, map
     if (d.shieldT > 0 && d.shieldHits > 0) { d.shieldHits = 0; d.shieldT = 0; fxRing(d, 0x9fe6ff, 3, 0.4, 1); float(d, 'เกราะกันได้!', '#9fe6ff'); return false; }
     if (d.charmT > 0) { d.charmT = 0; fxRing(d, 0xffd27a, 3, 0.4, 1); float(d, 'เครื่องรางกันได้!', '#ffd27a'); return false; }
     d.hp -= 1; d.chan = null; anim(d, 'hit', 0.45); fxBurst(d, 0xff5a6a, 12, 0.9, 3); emit('hurt', { d: d.idx, hp: Math.max(0, d.hp) }); S.ghost.stats.hits++; S.tc.hurt++;
-    if (S.tut && d.hp <= 0) d.hp = 1;
+    if (S.tut && d.hp <= 0 && S.ghost.ctl === 'dummy') d.hp = 1;
     if (d.hp <= 0) {
       d.hp = 0; S.ghost.stats.downs++;
       if (!d.downOnce) { d.state = 'down'; d.downOnce = true; d.downT = CFG.DOWN_WAIT; d.revProg = 0; feed(`${nm(d)} ล้ม! เหลือเวลารอช่วย 30 วิ`); if (d.ctl === 'bot') botChat(d, 'มาช่วยหน่อย!'); }

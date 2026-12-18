@@ -4,12 +4,12 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { makeDog as makeProceduralDog, makeGhost } from './models.js?v=1797517955';
-import { buildWorld, buildChest, resolve, los, setMap, MAPS, BOUNDS, BOXES, CIRCLES, runeTexture, findPath } from './world.js?v=1797517955';
-import { createSim, CFG, ROLES, ITEMS, ITEM_DESC, CHATS, GHOST_CHATS, GHOST_INFO, GHOSTS, ctxTargetFor, speedOf, dist, angLerp } from './sim.js?v=1797517955';
-import { myId, createRoom, joinRoom, findOpenRoom, room as openRoom } from './net.js?v=1797517955';
+import { makeDog as makeProceduralDog, makeGhost } from './models.js?v=1797564920';
+import { buildWorld, buildChest, resolve, los, setMap, MAPS, BOUNDS, BOXES, CIRCLES, runeTexture, findPath } from './world.js?v=1797564920';
+import { createSim, CFG, ROLES, ITEMS, ITEM_DESC, CHATS, GHOST_CHATS, GHOST_INFO, GHOSTS, ctxTargetFor, speedOf, dist, angLerp } from './sim.js?v=1797564920';
+import { myId, createRoom, joinRoom, findOpenRoom, room as openRoom } from './net.js?v=1797564920';
 
-import { preloadDogs, makeAnimatedDog, dogAssetStatus, ANIMATED } from './animated-dog.js?v=1797517955';
+import { preloadDogs, makeAnimatedDog, dogAssetStatus, ANIMATED } from './animated-dog.js?v=1797564920';
 
 // load the 3D dog in the background: the menu works at once, and a match uses it once it has arrived
 preloadDogs().then(() => { if (PK.r && PK.model && PK.idx < 6) pkSetModel(PK.idx); });
@@ -18,7 +18,7 @@ function makeDogForRole(role) {
   return makeAnimatedDog(r.id) || makeProceduralDog(r.look);
 }
 window.__dogAssetStatus = dogAssetStatus;
-import { makeAnimatedGhost, ghostsReady, ghostAssetReady, ANIMATED_GHOSTS } from './animated-ghost.js?v=1797517955';
+import { makeAnimatedGhost, ghostsReady, ghostAssetReady, ANIMATED_GHOSTS } from './animated-ghost.js?v=1797564920';
 const makeGhostFor = (type) => makeAnimatedGhost(type) || makeGhost(type);
 ghostsReady.then(() => { if (PK.r && PK.model && PK.idx >= 6 && ghostAssetReady(PK.idx - 6)) pkSetModel(PK.idx); });
 
@@ -1386,18 +1386,44 @@ function buildTutSteps() {
 }
 // one short line per step; the full explanation sits behind the "?" button
 const TUT_SHORT = ['ลากวงกลมซ้ายเพื่อเดิน ตามลูกศรทอง', 'ลากให้สุดขอบวงกลมเพื่อวิ่ง', 'ปัดครึ่งจอขวาเพื่อหมุนกล้อง', 'ไปที่กล่องเรืองแสง แล้วกดค้าง “เปิดกล่อง”', 'ไปที่ลำแสงม่วง แล้วกดค้าง “ฟื้นพลังอาคม”', 'ผีมาแล้ว! กด “ไล่ผี”', 'กด “เห่า” ให้ผีชะงัก', 'พัดแดงใต้ผี = กด “หลบ”', 'กด “ไอเทม” ใช้น้ำมนต์ฟื้นพลัง', 'กด “สกิล” ใช้ยันต์หยุดผี', 'ไปหาเพื่อนที่ล้ม แล้วกดค้าง “ช่วย”', 'ปุ่มกลายเป็น “กัด!” แล้ว เข้าไปกัดผี'];
-function startTutorial() {
+const tutMe = () => (TUT.ghost ? SIM.ghost : myDog());
+function buildGhostTutSteps() {
+  const S = SIM, g = () => S.ghost, d0 = S.dogs[0], d1 = S.dogs[1], seal = S.seals[0];
+  const keepAlive = () => { for (const d of [d0, d1]) if (d.state === 'alive' && d.hp < d.maxHp && TUT.i < 6) d.hp = d.maxHp; };
+  const place = (d, dx, dz) => { d.x = g().x + dx; d.z = g().z + dz; resolve(d, 0.42); d.state = 'alive'; d.downT = 0; d.invulT = 0; d.shieldT = 0; d.charmT = 0; d.chan = null; d.sp = 0; };
+  return [
+    { s: 'ลากวงกลมซ้ายเพื่อเดิน ตามลูกศรทอง', t: 'เดิน: แตะนิ้วในวงกลมซ้ายล่างแล้วลากไปทางที่อยากไป ดันสุดคือวิ่ง · เดินตามลูกศรทองบนพื้น (คอม: W A S D)', hl: 'joyHint', gest: 'joy', tgt: () => ({ x: -41, z: 6 }), done: () => dist(g(), TUT.start) > 3 },
+    { s: 'ปัดครึ่งจอขวาเพื่อหมุนกล้อง', t: 'หมุนกล้อง: ปัดนิ้วไปซ้าย–ขวาที่ครึ่งจอขวาเพื่อมองหาหมา (คอม: ลากเมาส์)', gest: 'look', enter: () => { TUT.yaw0 = cam.yaw; }, done: () => Math.abs(cam.yaw - TUT.yaw0) > 1.2 },
+    { s: 'ตามรอยเท้าไปหาหมา', t: 'หมาที่วิ่งจะทิ้งรอยเท้าไว้ให้ผีเห็น เดินตามรอยเท้า (และลูกศรทอง) ไปจนเจอหมา', gest: 'joy', hl: 'joyHint', tgt: () => d0,
+      enter: () => { place(d0, 3, 3); place(d1, -30, -30); TUT.run = { x: g().x + 14, z: g().z + 10 }; },
+      tick: (dt) => { const k = Math.hypot(TUT.run.x - d0.x, TUT.run.z - d0.z); if (k > 0.6) { d0.h = Math.atan2(TUT.run.x - d0.x, TUT.run.z - d0.z); d0.x += Math.sin(d0.h) * 5 * dt; d0.z += Math.cos(d0.h) * 5 * dt; resolve(d0, 0.42); d0.sp = 5; } else d0.sp = 0; },
+      done: () => dist(g(), d0) < 3.2 },
+    { s: 'กด “ตี” · วงแดงจะขึ้นเตือนหมาก่อนฟาด', t: 'กด "ตี" ผีจะชูมือ มีวงแดงขึ้นที่พื้นเตือนหมาก่อนฟาดลง หมาจึงมีเวลาหลบ ต้องกะจังหวะให้ดี', gest: 'tap', hl: 'bAtk', tgt: () => d0,
+      enter: () => { g().cd.atk = 0; d0.sp = 0; TUT.h0 = S.tc.hurt; }, tick: keepAlive, done: () => S.tc.hurt > TUT.h0 },
+    { s: 'กด “พุ่ง” ชนหมาที่อยู่ไกล', t: 'สกิล "พุ่ง": ผีพุ่งไปข้างหน้าชนหมาตัวแรกที่เจอ ใช้ไล่ตามหมาที่วิ่งหนี (คูลดาวน์ 20 วิ)', gest: 'tap', hl: 'bSkill',
+      enter: () => { g().cd.dash = 0; const a = cam.yaw + Math.PI; place(d1, Math.sin(g().h) * 7, Math.cos(g().h) * 7); }, tick: keepAlive, done: () => g().cd.dash > 0 && g().dashT <= 0 },
+    { s: 'หมากำลังฟื้นอาคม! กด “กรีดร้อง”', t: 'สกิล "กรีดร้อง": หมาในระยะ 9 ม. ช้าลง และหลุดจากจุดอาคม ใช้ขัดหมาที่กำลังฟื้นพลังอาคม', gest: 'tap', hl: 'bBark', tgt: () => seal,
+      enter: () => { g().cd.scream = 0; d1.x = seal.x + 1.2; d1.z = seal.z; resolve(d1, 0.42); d1.state = 'alive'; d1.chan = { kind: 'seal', obj: seal }; seal.occ = d1.idx; seal.progress = 0.35; S.api.anim(d1, 'channel', 9); g().x = seal.x + 4.5; g().z = seal.z + 2; resolve(g(), 0.7); },
+      tick: (dt) => { keepAlive(); if (d1.chan) { seal.progress = Math.min(0.9, seal.progress + dt / 30); } }, done: () => !d1.chan && g().cd.scream > 0 },
+    { s: 'ตีหมาให้ล้ม!', t: 'หมาเหลือพลัง 1 ขีด ตีให้โดนอีกครั้งหมาจะล้ม ในเกมจริงผีชนะเมื่อไม่เหลือหมาที่เล่นต่อได้ หรือหมดเวลา', gest: 'tap', hl: 'bAtk', tgt: () => d0,
+      enter: () => { seal.occ = null; g().cd.atk = 0; place(d0, Math.sin(g().h) * 2.2, Math.cos(g().h) * 2.2); d0.hp = 1; }, done: () => d0.state === 'down' },
+  ];
+}
+function startTutorial(side = 'dog') {
   SES.mode = 'solo'; initRenderer();
-  SIM = createSim({ seats: [{ id: ME, name: 'คุณ', side: 'dog', role: 5, ctl: 'local' }], diff: 0, tutorial: true }); V = null; net.lastEv = 0;
+  TUT.ghost = side === 'ghost';
+  SIM = createSim({ seats: [TUT.ghost ? { id: ME, name: 'คุณ', side: 'ghost', gtype: 0, ctl: 'local' } : { id: ME, name: 'คุณ', side: 'dog', role: 5, ctl: 'local' }], diff: 0, tutorial: true }); V = null; net.lastEv = 0;
   const d = SIM.dogs[0]; d.x = -38; d.z = 3; d.item = null; d.h = -1.6;
   const b = SIM.dogs[1]; b.x = -34; b.z = 10;
   const g = SIM.ghost; g.x = -20; g.z = 26;
+  if (TUT.ghost) { g.x = -38; g.z = 3; g.h = -1.6; g.cd.dash = 99; g.cd.scream = 99; d.x = -20; d.z = 26; b.x = -22; b.z = 30; }
   buildMatch(SIM.setup()); enterHud();
-  TUT.on = true; TUT.i = -1; TUT.steps = buildTutSteps(); TUT.evMark = 0; TUT.wait = 0;
+  TUT.on = true; TUT.i = -1; TUT.steps = TUT.ghost ? buildGhostTutSteps() : buildTutSteps(); TUT.evMark = 0; TUT.wait = 0;
   cam.yaw = Math.PI / 2 + 0.3;
   nextTut();
 }
 function nextTut() {
+  TUT.wait = 0;
   document.querySelectorAll('.hl').forEach((e) => e.classList.remove('hl'));
   TUT.i++; const st = TUT.steps[TUT.i];
   const box = $('tut'), btns = $('tutBtns'); box.style.display = 'block'; btns.innerHTML = '';
@@ -1409,8 +1435,8 @@ function nextTut() {
       if (!TUT.on) return;
       $('banner').classList.remove('on'); bannerT = 0;
       box.classList.remove('mini'); box.classList.add('win'); $('tutD').style.display = 'none'; box.style.display = 'block';
-      $('tutK').textContent = 'ฝึกครบ 12 ขั้น'; $('tutT').innerHTML = '<b>คุณชนะแล้ว! ปราบผีสำเร็จ</b><br>คุณเดิน วิ่ง เปิดกล่อง ฟื้นพลังอาคม เห่า หลบ ใช้ไอเทม ใช้สกิล ช่วยเพื่อน และกัดผีได้แล้ว';
-      mk('ฝึกอีกครั้ง', () => { box.classList.remove('win'); endTut(); startTutorial(); });
+      $('tutK').textContent = `ฝึกครบ ${TUT.steps.length} ขั้น`; $('tutT').innerHTML = TUT.ghost ? '<b>คุณชนะแล้ว! ล้มหมาได้สำเร็จ</b><br>คุณเดิน หมุนกล้อง ตามรอยเท้า ตี พุ่ง และกรีดร้องได้แล้ว' : '<b>คุณชนะแล้ว! ปราบผีสำเร็จ</b><br>คุณเดิน วิ่ง เปิดกล่อง ฟื้นพลังอาคม เห่า หลบ ใช้ไอเทม ใช้สกิล ช่วยเพื่อน และกัดผีได้แล้ว';
+      mk('ฝึกอีกครั้ง', () => { const sd = TUT.ghost ? 'ghost' : 'dog'; box.classList.remove('win'); endTut(); startTutorial(sd); });
       mk('เล่นกับ Bot', () => { box.classList.remove('win'); endTut(); buildCards(); show('select'); }, true);
       mk('กลับเมนูหลัก', () => { box.classList.remove('win'); endTut(); show('menu'); });
       SFX.big();
@@ -1418,10 +1444,10 @@ function nextTut() {
     return;
   }
   box.classList.add('mini'); $('tutD').style.display = 'none'; $('tutD').textContent = st.t;
-  $('tutK').textContent = `${TUT.i + 1}/${TUT.steps.length}`; $('tutT').textContent = TUT_SHORT[TUT.i] || st.t;
+  $('tutK').textContent = `${TUT.i + 1}/${TUT.steps.length}`; $('tutT').textContent = st.s || TUT_SHORT[TUT.i] || st.t;
   mk('?', () => { const d = $('tutD'); d.style.display = d.style.display === 'none' ? 'block' : 'none'; });
   mk('ข้าม', () => nextTut()); mk('ออก', () => { endTut(); show('menu'); });
-  TUT.start = { x: myDog().x, z: myDog().z }; TUT.evMark = SIM.evSeq || (SIM.ev.length ? SIM.ev[SIM.ev.length - 1].i : 0);
+  TUT.start = { x: tutMe().x, z: tutMe().z }; TUT.evMark = SIM.evSeq || (SIM.ev.length ? SIM.ev[SIM.ev.length - 1].i : 0);
   st.enter?.();
   if (st.hl) $(st.hl).classList.add('hl');
   if (TUT.i > 0) SFX.chime(0.15);
@@ -1429,8 +1455,9 @@ function nextTut() {
 function tutTick(dt) {
   const st = TUT.steps[TUT.i]; if (!st) return;
   // after a step succeeds, hold the scene ~1.5 s so the player sees the result (ghost pushed back, stunned, healed…)
-  if (TUT.wait > 0) { TUT.wait -= dt; R.arrow.visible = false; if (SIM.ghost.windT <= 0) SIM.ghost.sp = 0; if (TUT.wait <= 0) nextTut(); return; }
+  if (TUT.wait > 0) { TUT.wait -= dt; R.arrow.visible = false; if (!TUT.ghost && SIM.ghost.windT <= 0) SIM.ghost.sp = 0; if (TUT.wait <= 0) nextTut(); return; }
   st.tick?.(dt);
+  if (TUT.ghost) SIM.dogs.forEach((d) => { d.seenT = Math.max(d.seenT || 0, 0.5); }); // training dogs stay visible to the ghost
   const tg = st.tgt?.();
   R.arrow.visible = !!tg && !(tg.open);
   if (tg) { R.arrow.position.set(tg.x, 3.2 + Math.sin(performance.now() / 250) * 0.3, tg.z); R.arrow.rotation.y += dt * 2; }
@@ -1439,7 +1466,7 @@ function tutTick(dt) {
   if (st.done(dt)) { feed('สำเร็จ!'); $('tutT').textContent = 'สำเร็จ! ✔'; SFX.chime?.(0.2); clearTutHints(); TUT.wait = TUT.i === TUT.steps.length - 1 ? 0.01 : 1.5; }
 }
 function tutPath(dt, tg) {
-  const me = myDog(); R.chevT -= dt;
+  const me = tutMe(); R.chevT -= dt;
   if (!tg || !me || dist(me, tg) < 2.2) { R.chev.forEach((m) => { m.visible = false; }); R.chevPath = null; return; }
   if (R.chevT <= 0 || !R.chevPath) { R.chevT = 0.4; R.chevPath = [{ x: me.x, z: me.z }, ...findPath(me, tg)]; R.chevPath[0] = { x: me.x, z: me.z }; }
   // walk the polyline, dropping a chevron every 1.4 m, flowing toward the target
@@ -1473,7 +1500,11 @@ function tutGesture(st) {
 function clearTutHints() { const ge = $('gest'); if (ge) { ge.className = ''; ge.dataset.m = ''; ge.style.left = ''; ge.style.top = ''; } if (R?.chev) R.chev.forEach((m) => { m.visible = false; }); if (R) R.chevPath = null; }
 function endTut() { clearTutHints(); $('tut').classList.remove('win'); $('banner').classList.remove('on'); bannerT = 0;
   TUT.on = false; $('tut').style.display = 'none'; document.querySelectorAll('.hl').forEach((e) => e.classList.remove('hl')); SIM = null; teardown(); }
-$('bTut').onclick = () => { audioInit(); fullscreen(); startTutorial(); };
+if (location.hash.includes('dbg')) window.__sim = () => SIM; // test hook
+$('bTut').onclick = () => { audioInit(); fullscreen(); $('tutPick').style.display = 'flex'; };
+$('tutPickDog').onclick = () => { $('tutPick').style.display = 'none'; startTutorial('dog'); };
+$('tutPickGhost').onclick = () => { $('tutPick').style.display = 'none'; startTutorial('ghost'); };
+$('tutPickX').onclick = () => { $('tutPick').style.display = 'none'; };
 $('bMusic').onclick = () => { audioInit(); setMusic(!MUS.on); };
 segs('#mSeg', (d) => { audioInit(); setMusic(d.m === '1'); });
 setMusic(MUS.on);
