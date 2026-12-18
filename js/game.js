@@ -4,12 +4,12 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { makeDog as makeProceduralDog, makeGhost } from './models.js?v=1797565601';
-import { buildWorld, buildChest, resolve, los, setMap, MAPS, BOUNDS, BOXES, CIRCLES, runeTexture, findPath } from './world.js?v=1797565601';
-import { createSim, CFG, ROLES, ITEMS, ITEM_DESC, CHATS, GHOST_CHATS, GHOST_INFO, GHOSTS, ctxTargetFor, speedOf, dist, angLerp } from './sim.js?v=1797565601';
-import { myId, createRoom, joinRoom, findOpenRoom, room as openRoom } from './net.js?v=1797565601';
+import { makeDog as makeProceduralDog, makeGhost } from './models.js?v=1797565963';
+import { buildWorld, buildChest, resolve, los, setMap, MAPS, BOUNDS, BOXES, CIRCLES, runeTexture, findPath } from './world.js?v=1797565963';
+import { createSim, CFG, ROLES, ITEMS, ITEM_DESC, CHATS, GHOST_CHATS, GHOST_INFO, GHOSTS, ctxTargetFor, speedOf, dist, angLerp } from './sim.js?v=1797565963';
+import { myId, createRoom, joinRoom, findOpenRoom, room as openRoom } from './net.js?v=1797565963';
 
-import { preloadDogs, makeAnimatedDog, dogAssetStatus, ANIMATED } from './animated-dog.js?v=1797565601';
+import { preloadDogs, makeAnimatedDog, dogAssetStatus, ANIMATED } from './animated-dog.js?v=1797565963';
 
 // load the 3D dog in the background: the menu works at once, and a match uses it once it has arrived
 preloadDogs().then(() => { if (PK.r && PK.model && PK.idx < 6) pkSetModel(PK.idx); });
@@ -18,12 +18,14 @@ function makeDogForRole(role) {
   return makeAnimatedDog(r.id) || makeProceduralDog(r.look);
 }
 window.__dogAssetStatus = dogAssetStatus;
-import { makeAnimatedGhost, ghostsReady, ghostAssetReady, ANIMATED_GHOSTS } from './animated-ghost.js?v=1797565601';
+import { makeAnimatedGhost, ghostsReady, ghostAssetReady, ANIMATED_GHOSTS } from './animated-ghost.js?v=1797565963';
 const makeGhostFor = (type) => makeAnimatedGhost(type) || makeGhost(type);
 ghostsReady.then(() => { if (PK.r && PK.model && PK.idx >= 6 && ghostAssetReady(PK.idx - 6)) pkSetModel(PK.idx); });
 
 const $ = (id) => document.getElementById(id);
 const AUTO = location.hash === '#autotest';
+// presentation mode: open the game with ?demo (or #demo) → shorter seals, weaker ghost, 4-min clock
+const DEMO = (() => { try { if (/[?&#]demo/.test(location.search + location.hash)) sessionStorage.setItem('m4k-demo', '1'); if (/[?&#]nodemo/.test(location.search + location.hash)) sessionStorage.removeItem('m4k-demo'); return sessionStorage.getItem('m4k-demo') === '1'; } catch (e) { return /demo/.test(location.search + location.hash); } })();
 const ME = myId();
 const rnd = (a, b) => a + Math.random() * (b - a);
 
@@ -396,7 +398,7 @@ function makeView(setup) {
   return {
     phase: 'prep', prepT: CFG.PREP, time: CFG.MATCH, revealT: 0, ended: false, result: null,
     dogs: setup.dogs.map((d, i) => ({ idx: i, id: d.id, name: d.name, role: d.role, x: 0, z: 0, h: 0, sp: 0, hp: ROLES[d.role].hp, maxHp: ROLES[d.role].hp, state: 'alive', chan: null, downT: 0, revProg: 0, item: null, cd: { atk: 0, bark: 0, dodge: 0, skill: 0 }, an: '', ad: 0, ac: 0, slowT: 0, boostT: 0, selfRevUsed: false, chestProg: 0, ctl: 'remote' })),
-    ghost: { id: setup.ghost.id, name: setup.ghost.name, type: setup.ghost.type ?? 0, maxHp: GHOSTS[setup.ghost.type ?? 0].hp, invisT: 0, phaseT: 0, windKind: 'atk', traps: [], seeT: 0, x: 0, z: 0, h: 0, sp: 0, hp: GHOSTS[setup.ghost.type ?? 0].hp, stunT: 0, dashT: 0, windT: 0, dead: false, cd: { atk: 0, dash: 0, scream: 0 }, an: '', ad: 0, ac: 0 },
+    ghost: { id: setup.ghost.id, name: setup.ghost.name, type: setup.ghost.type ?? 0, maxHp: setup.ghost.maxHp || GHOSTS[setup.ghost.type ?? 0].hp, invisT: 0, phaseT: 0, windKind: 'atk', traps: [], seeT: 0, x: 0, z: 0, h: 0, sp: 0, hp: GHOSTS[setup.ghost.type ?? 0].hp, stunT: 0, dashT: 0, windT: 0, dead: false, cd: { atk: 0, dash: 0, scream: 0 }, an: '', ad: 0, ac: 0 },
     seals: setup.seals.map(([x, z, zone], i) => ({ x, z, i, zone, progress: 0, open: false, occ: null, fd: 0, fg: false })),
     chests: setup.chests.map(([x, z]) => ({ x, z, opened: false, lid: false })),
     pred: null, got: false,
@@ -850,6 +852,7 @@ function updateCamera(dt) {
 let last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
+if (DEMO) { const b = document.createElement('div'); b.textContent = 'โหมดพรีเซน · เกมสั้น'; b.style.cssText = 'position:fixed;right:10px;top:8px;z-index:70;font:600 12px Kanit,sans-serif;color:#160F27;background:#E0B45A;border-radius:99px;padding:3px 10px;pointer-events:none;opacity:.85'; document.body.appendChild(b); }
   let dt = Math.min(0.05, (now - last) / 1000); last = now; window.__frames = (window.__frames || 0) + 1;
   musicTick();
   if (!R || !scene) return;
@@ -869,7 +872,7 @@ function enterHud() {
 function startSolo() {
   SES.mode = 'solo'; initRenderer();
   const seat = { id: ME, name: 'คุณ', side: SES.side, role: SES.role, gtype: SES.gtype || 0, ctl: AUTO ? 'bot' : 'local' };
-  SIM = createSim({ seats: [seat], diff: SES.diff, auto: AUTO, map: SES.map }); V = null; net.lastEv = 0;
+  SIM = createSim({ seats: [seat], diff: SES.diff, auto: AUTO, map: SES.map, quick: DEMO }); V = null; net.lastEv = 0;
 
   buildMatch(SIM.setup());
   enterHud();
@@ -887,7 +890,7 @@ function startHostMatch() {
     if (side === 'ghost') ghostOn = true; else usedR.add(role);
     seats.push({ id: p.id, name: p.name, side, role, gtype: p.gtype || 0, ctl: p.id === ME ? 'local' : 'remote' });
   }
-  SIM = createSim({ seats, diff: SES.diff, map: SES.meta?.map || 'random' }); V = null; net.lastEv = 0; net.snapAt = 0;
+  SIM = createSim({ seats, diff: SES.diff, map: SES.meta?.map || 'random', quick: DEMO }); V = null; net.lastEv = 0; net.snapAt = 0;
   for (const d of SIM.dogs) d.lastIn = 0; SIM.ghost.lastIn = 0;
   const setup = SIM.setup(), round = Date.now();
   // nobody's clock runs until every player has loaded the map (or 15 s pass)

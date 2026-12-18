@@ -1,5 +1,5 @@
 // Authoritative match simulation (runs on the host / solo device). No rendering here.
-import { setMap, MAPS, resolve, los, findPath, SEAL_SPOTS, CHEST_SPOTS, SPAWNS, HIDES, inHide, BOUNDS } from './world.js?v=1797565601';
+import { setMap, MAPS, resolve, los, findPath, SEAL_SPOTS, CHEST_SPOTS, SPAWNS, HIDES, inHide, BOUNDS } from './world.js?v=1797565963';
 
 export const CFG = {
   MATCH: 600, PREP: 5, SEAL: 45, CHEST: 3, REVIVE: 5, SELF_REV: 3, DOWN_WAIT: 30,
@@ -62,7 +62,7 @@ export function ctxTargetFor(me, dogs, seals, chests) {
   return best;
 }
 
-export function createSim({ seats, diff = 1, auto = false, tutorial = false, map = 'ayutthaya' }) {
+export function createSim({ seats, diff = 1, auto = false, tutorial = false, map = 'ayutthaya', quick = false }) {
   if (tutorial) map = 'ayutthaya';
   if (map === 'random') map = Math.random() < 0.5 ? 'ayutthaya' : 'lanna';
   setMap(map);
@@ -72,6 +72,7 @@ export function createSim({ seats, diff = 1, auto = false, tutorial = false, map
     tc: { barkHit: 0, dodgeOK: 0, skill: 0, items: 0, revived: 0, dmg: 0, hurt: 0 },
   };
   if (tutorial) { S.phase = 'hunt'; S.time = 9999; }
+  if (quick && !tutorial) { S.time = 240; S.sealTime = 20; S.quick = true; } // presentation mode: one full match in ~3 min
   const P = DIFF[diff];
   // ---- events for renderers (local + network)
   const emit = (k, o = {}) => { o.k = k; o.i = ++S.evSeq; S.ev.push(o); if (S.ev.length > 60) S.ev.shift(); };
@@ -111,6 +112,7 @@ export function createSim({ seats, diff = 1, auto = false, tutorial = false, map
     target: null, targetT: 0, path: [], pathT: 0, thinkT: 0, dead: false, patrol: null, camp: false, an: '', ad: 0, ac: 0, prev: null, lastIn: 0,
     stats: { hits: 0, downs: 0 },
   };
+  if (S.quick) { S.ghost.hp = S.ghost.maxHp = Math.round(GT.hp * 0.45); }
   const gResolve = (g) => { if (g.phaseT > 0) { g.x = Math.max(BOUNDS.x0 + 1.2, Math.min(BOUNDS.x1 - 1.2, g.x)); g.z = Math.max(BOUNDS.z0 + 1.2, Math.min(BOUNDS.z1 - 1.2, g.z)); } else resolve(g, 0.7); };
   // three of the six hidden spots, spread apart; nobody knows where until they find them
   let pickIdx = [0, 1, 2];
@@ -661,6 +663,6 @@ export function createSim({ seats, diff = 1, auto = false, tutorial = false, map
     ev: S.ev.slice(-25),
   });
   S.api = { damageDog, stunGhost, enterFight, reviveDog, anim, emit, feed, banner, float, sfx, fxRing, fxBurst };
-  S.setup = () => ({ dogs: S.dogs.map((d) => ({ id: d.id, name: d.name, role: d.role })), ghost: { id: S.ghost.id, name: S.ghost.name, type: S.ghost.type }, chests: S.chests.map((c) => [c.x, c.z, r2(c.rot)]), seals: S.seals.map((x) => [x.x, x.z, x.zone]), map, diff });
+  S.setup = () => ({ dogs: S.dogs.map((d) => ({ id: d.id, name: d.name, role: d.role })), ghost: { id: S.ghost.id, name: S.ghost.name, type: S.ghost.type, maxHp: S.ghost.maxHp }, chests: S.chests.map((c) => [c.x, c.z, r2(c.rot)]), seals: S.seals.map((x) => [x.x, x.z, x.zone]), map, diff });
   return S;
 }
