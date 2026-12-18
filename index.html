@@ -24,19 +24,17 @@
   window.addEventListener('pageshow', unzoom);
   // iPad/iPhone home-screen app: the layout viewport can be shorter than the screen (status-bar bug) → blank strip at the bottom.
   // Measure the real height and size every full-screen layer to it.
-  var probe;
   function fitApp() {
-    if (!probe) { probe = document.createElement('div'); probe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none'; document.documentElement.appendChild(probe); }
-    var h = window.innerHeight, sat = probe.offsetHeight || 0;
-    var standalone = window.navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches);
-    if (standalone && sat > 0) {
-      var land = window.innerWidth > window.innerHeight, sh = land ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height);
-      if (sh > h) h = Math.min(sh, h + sat);
+    var vv = window.visualViewport;
+    window.__appH = window.innerHeight;
+    if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
+    if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
+    if (/dbgvp/.test(location.search + location.hash)) {
+      var d = document.getElementById('dbgvp'); if (!d) { d = document.createElement('div'); d.id = 'dbgvp'; d.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:999;background:#000c;color:#0f0;font:12px monospace;padding:4px 8px;pointer-events:none'; document.documentElement.appendChild(d); }
+      d.textContent = 'inner ' + innerWidth + 'x' + innerHeight + ' · vv ' + (vv ? Math.round(vv.width) + 'x' + Math.round(vv.height) + ' top' + Math.round(vv.offsetTop) : '-') + ' · scr ' + screen.width + 'x' + screen.height + ' · scrollY ' + scrollY + ' · sa ' + (navigator.standalone ? 'Y' : 'N');
     }
-    document.documentElement.style.setProperty('--app-h', h + 'px');
-    window.__appH = h; if (window.scrollY) window.scrollTo(0, 0);
   }
-  window.__fitApp = fitApp;
+  window.__fitApp = fitApp; setInterval(function () { if (window.scrollY) fitApp(); }, 1000);
   ['resize', 'orientationchange', 'pageshow'].forEach(function (t) { window.addEventListener(t, function () { fitApp(); setTimeout(fitApp, 300); }); });
   document.addEventListener('DOMContentLoaded', fitApp);
 })();
@@ -44,7 +42,7 @@
 <title>หมอผีสี่ขา – Prototype</title>
 <script>
 // auto-update: if a newer build is online than the page the phone has cached, reload once onto a fresh url
-window.BUILD = '1797572235';
+window.BUILD = '1797587756';
 if (window.BUILD !== 'dev') fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then((r) => r.json()).then((j) => {
   if (j.v && j.v !== window.BUILD && !location.search.includes('v=' + j.v)) location.replace(location.pathname + '?v=' + j.v + (/demo/.test(location.search) ? '&demo' : '') + location.hash);
 }).catch(() => {});
@@ -66,10 +64,9 @@ if (window.BUILD !== 'dev') fetch('version.json?t=' + Date.now(), { cache: 'no-s
    LAYOUT: landscape only; HUD in the four corners, actions bottom-right, joystick bottom-left */
 :root{--bg:#150d2a;--panel:rgba(28,18,51,.88);--gold:#e0b45a;--ink:#f3ece0;--muted:#c9bedd;--red:#ff5a6a;--sa-l:env(safe-area-inset-left,0px);--sa-r:env(safe-area-inset-right,0px)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.4 Kanit,Tahoma,sans-serif;touch-action:none;overscroll-behavior:none}
+html,body{margin:0;height:100%;overflow:hidden;position:fixed;inset:0;width:100%;background:var(--bg);color:var(--ink);font:15px/1.4 Kanit,Tahoma,sans-serif;touch-action:none;overscroll-behavior:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
-canvas#c,.screen,#rotate,#tutPick{bottom:auto!important;height:var(--app-h,100%)!important}
 .screen{position:fixed;inset:0;display:none;z-index:20}
 .screen.on{display:flex}
 button{font:inherit;color:inherit;cursor:pointer}
@@ -83,7 +80,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <canvas id="c" aria-label="ฉากเกม"></canvas>
 
 <style>
-#menu{background:#120b22 url(cover.jpg?v=1797572235) no-repeat;background-size:cover;background-position:center top;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:4vh max(5vw,var(--sa-l)) 5vh}
+#menu{background:#120b22 url(cover.jpg?v=1797587756) no-repeat;background-size:cover;background-position:center top;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:4vh max(5vw,var(--sa-l)) 5vh}
 #menu::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(18,11,34,0) 78%,rgba(18,11,34,.75) 100%)}
 /* cover art stays visible: the story line is dropped, buttons sit in one slim row at the very bottom, settings tucked top-left */
 #menu{background-position:center 22%!important;padding:0 max(3vw,var(--sa-l)) max(2.2vh,8px)!important;align-items:center!important}
@@ -178,7 +175,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   <div class="row" style="justify-content:space-between">
     <div class="row small">ความยาก:
       <span class="seg" id="dSeg"><button data-d="0">ง่าย</button> <button data-d="1" class="sel">ปกติ</button> <button data-d="2">ยาก</button></span>
-      &nbsp;แผนที่: <span class="seg mapSeg" id="mapSeg"><button data-m="ayutthaya"><img src="assets/map_ayutthaya.jpg?v=1797572235" alt="">วัดร้าง (อยุธยา)</button> <button data-m="lanna"><img src="assets/map_lanna.jpg?v=1797572235" alt="">วัดป่า (ล้านนา)</button> <button data-m="random" class="sel"><img src="assets/map_random.jpg?v=1797572235" alt=""><span class="q">?</span>สุ่ม</button></span>
+      &nbsp;แผนที่: <span class="seg mapSeg" id="mapSeg"><button data-m="ayutthaya"><img src="assets/map_ayutthaya.jpg?v=1797587756" alt="">วัดร้าง (อยุธยา)</button> <button data-m="lanna"><img src="assets/map_lanna.jpg?v=1797587756" alt="">วัดป่า (ล้านนา)</button> <button data-m="random" class="sel"><img src="assets/map_random.jpg?v=1797587756" alt=""><span class="q">?</span>สุ่ม</button></span>
     </div>
     <div class="row"><button class="btn" id="bSelBack">กลับ</button><button class="btn primary" id="bStart">เริ่มเกม</button></div>
   </div>
@@ -426,7 +423,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
 </script>
-<script type="module" src="js/game.js?v=1797572235"></script>
+<script type="module" src="js/game.js?v=1797587756"></script>
 <div id="tutPick"><div class="panel"><div class="k">ฝึกเล่น</div><h3>อยากฝึกฝั่งไหน?</h3>
 <div class="row"><button class="btn primary" id="tutPickDog">🐕 ฝั่งหมา<small>ไอ้ดำ · จอมอาคม · 12 ขั้น</small></button><button class="btn ghostpick" id="tutPickGhost">👻 ฝั่งผี<small>ผีตายโหง · 7 ขั้น</small></button></div>
 <button class="btn" id="tutPickX">ปิด</button></div></div>

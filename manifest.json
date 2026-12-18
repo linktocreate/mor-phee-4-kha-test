@@ -3,7 +3,7 @@
   "short_name": "หมอผีสี่ขา",
   "start_url": "./",
   "scope": "./",
-  "display": "fullscreen",
+  "display": "standalone",
   "orientation": "landscape",
   "background_color": "#120b22",
   "theme_color": "#120b22",
