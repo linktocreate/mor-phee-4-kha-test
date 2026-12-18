@@ -4,12 +4,12 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { makeDog as makeProceduralDog, makeGhost } from './models.js?v=1797568813';
-import { buildWorld, buildChest, resolve, los, setMap, MAPS, BOUNDS, BOXES, CIRCLES, runeTexture, findPath } from './world.js?v=1797568813';
-import { createSim, CFG, ROLES, ITEMS, ITEM_DESC, CHATS, GHOST_CHATS, GHOST_INFO, GHOSTS, ctxTargetFor, speedOf, dist, angLerp } from './sim.js?v=1797568813';
-import { myId, createRoom, joinRoom, findOpenRoom, room as openRoom } from './net.js?v=1797568813';
+import { makeDog as makeProceduralDog, makeGhost } from './models.js?v=1797572235';
+import { buildWorld, buildChest, resolve, los, setMap, MAPS, BOUNDS, BOXES, CIRCLES, runeTexture, findPath } from './world.js?v=1797572235';
+import { createSim, CFG, ROLES, ITEMS, ITEM_DESC, CHATS, GHOST_CHATS, GHOST_INFO, GHOSTS, ctxTargetFor, speedOf, dist, angLerp } from './sim.js?v=1797572235';
+import { myId, createRoom, joinRoom, findOpenRoom, room as openRoom } from './net.js?v=1797572235';
 
-import { preloadDogs, makeAnimatedDog, dogAssetStatus, ANIMATED } from './animated-dog.js?v=1797568813';
+import { preloadDogs, makeAnimatedDog, dogAssetStatus, ANIMATED } from './animated-dog.js?v=1797572235';
 
 // load the 3D dog in the background: the menu works at once, and a match uses it once it has arrived
 preloadDogs().then(() => { if (PK.r && PK.model && PK.idx < 6) pkSetModel(PK.idx); });
@@ -18,7 +18,7 @@ function makeDogForRole(role) {
   return makeAnimatedDog(r.id) || makeProceduralDog(r.look);
 }
 window.__dogAssetStatus = dogAssetStatus;
-import { makeAnimatedGhost, ghostsReady, ghostAssetReady, ANIMATED_GHOSTS } from './animated-ghost.js?v=1797568813';
+import { makeAnimatedGhost, ghostsReady, ghostAssetReady, ANIMATED_GHOSTS } from './animated-ghost.js?v=1797572235';
 const makeGhostFor = (type) => makeAnimatedGhost(type) || makeGhost(type);
 ghostsReady.then(() => { if (PK.r && PK.model && PK.idx >= 6 && ghostAssetReady(PK.idx - 6)) pkSetModel(PK.idx); });
 
@@ -39,25 +39,26 @@ function initRenderer() {
   const hi = quality === 'hi';
   renderer = new THREE.WebGLRenderer({ canvas, antialias: hi, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, hi ? 1.6 : 1));
-  renderer.setSize(innerWidth, innerHeight, false);
+  renderer.setSize(innerWidth, (window.__appH || innerHeight), false);
   renderer.shadowMap.enabled = hi; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.4;
-  camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 220);
+  camera = new THREE.PerspectiveCamera(60, innerWidth / (window.__appH || innerHeight), 0.1, 220);
   composer = null;
   if (hi) {
     composer = new EffectComposer(renderer);
     composer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.6));
-    composer.setSize(innerWidth, innerHeight);
+    composer.setSize(innerWidth, (window.__appH || innerHeight));
     composer.addPass(new RenderPass(new THREE.Scene(), camera));
-    composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.75, 0.55, 0.78));
+    composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, (window.__appH || innerHeight)), 0.75, 0.55, 0.78));
     composer.addPass(new OutputPass());
   }
 }
 addEventListener('resize', () => {
   if (!renderer) return;
-  renderer.setSize(innerWidth, innerHeight, false);
-  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
-  if (composer) composer.setSize(innerWidth, innerHeight);
+  const H = window.__appH || innerHeight;
+  renderer.setSize(innerWidth, H, false);
+  camera.aspect = innerWidth / H; camera.updateProjectionMatrix();
+  if (composer) composer.setSize(innerWidth, H);
 });
 
 // ---------------------------------------------------------------- audio (synth, no files)
